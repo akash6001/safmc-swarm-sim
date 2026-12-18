@@ -1,0 +1,17 @@
+# L-1 Vicon-room test blocks, 17-18 Dec 2026 (Singapore time). One row per block.
+# Methods and targets come from the "Results - map accuracy experiment" doc; the time
+# windows are inferred from the Vicon timeline and the PX4 settings in each log
+# (EKF2_EV_CTRL: 0 = flow only, 9 = external vision position + yaw, 8 = yaw only).
+# The doc lists wall heading as block 2 and MCL on the accurate map as block 3, but the
+# logs show the yaw-only (wall heading) flights came second, 13:07-13:23 on 18 Dec.
+# Confirm against the flight notes sheet when you have it.
+block,method,sim_method,map,start_local,end_local,evidence
+tune,flow_only,odom,none,2026-12-17 14:40,2026-12-17 16:30,SENS_FLOW_SCALE 0.87 then 0.83 (logs 100-106); T1 only
+1,flow_only,odom,none,2026-12-17 16:30,2026-12-17 17:50,EV_CTRL 0; T1 x5 T2 x3 T3 x2 as in the doc
+3a,flow_only,odom,none,2026-12-17 17:50,2026-12-17 18:30,EV_CTRL 0; T1 T2 T3 x3 as in the doc
+3,mcl_accurate_map,mcl,accurate,2026-12-18 12:00,2026-12-18 13:00,EV_CTRL 9 (logs 128-136); errors match doc block 3
+2,wall_heading,heading_snap,none,2026-12-18 13:00,2026-12-18 13:35,EV_CTRL 8 yaw only (logs 137-145); errors match doc block 2
+4,mcl_slam_map,mcl,slam,2026-12-18 13:35,2026-12-18 14:20,EV_CTRL 9; T2 runaways and T3 about 0.5 m long as in the doc
+5,amcl_slam_map,amcl,slam,2026-12-18 14:20,2026-12-18 14:45,EV_CTRL 9; T2 run of 3.9 m matches doc run 36
+6,icp_slam_map,icp_map,slam,2026-12-18 14:45,2026-12-18 15:30,one T1 and one T3 as in the doc
+7,ndt_slam_map,icp_map,slam,2026-12-18 16:30,2026-12-18 17:20,T1 and T3 as in the doc (sim has no NDT; ICP stands in)
