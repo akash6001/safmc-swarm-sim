@@ -57,8 +57,9 @@ python -m safmc_sim compare latest~1 latest              # B minus A with 95 % C
    Examples: `zone_split`, `frontier_shared`, `frontier_individual`, `explorer_lander`
    (see [strategies/README.md](strategies/README.md)).
 2. **Swarm config.** YAML with any section of `safmc_sim/config.py`, plus `name`, `description`
-   and `run` (seeds, record level, workers). `default.yaml` is 20 drones, `nanoslam_icp.yaml` uses
-   NanoSLAM mapping with ICP to the shared map, and `quick.yaml` is a short smoke run. To use the
+   and `run` (seeds, record level, workers). `default.yaml` is 15 drones, `nanoslam_icp.yaml` uses
+   NanoSLAM mapping with ICP to the shared map, `venue_stress.yaml` is the default swarm in a
+   harsh venue (see below), and `quick.yaml` is a short smoke run. To use the
    drone error model fitted from the flight tests, copy the sections of `configs/fitted/l1.yaml`
    into your swarm file. Any single value can also be set with `--set key=value`.
 3. **Records.** `results/<date>/<time>_<strategy>__<swarm>[_tag]/` holds the manifest (git
@@ -164,17 +165,27 @@ tests/                scoring, components, smoke, workflow, validation
 
 ## Known gaps
 
-- **Still to measure.** The camera pitch and the marker design (both still being decided), the
-  venue's radio walls and 2.4 GHz congestion, and the floor texture for optical flow. The
-  validation report lists every value still marked [assume]. Hover endurance is now measured
+- **Still to decide.** The camera pitch and the marker design. The validation report lists
+  every value still marked [assume].
+- **Can't be measured before the competition.** The venue's radio walls, its 2.4 GHz
+  congestion and its floor texture stay as guesses. Compare strategies on
+  `configs/swarm/venue_stress.yaml` as well as on the default: it doubles the wall loss
+  (8 dB), raises interference to -85 dBm, gives other traffic 35 % of the airtime and makes
+  5 % of the floor poor for optical flow. Pick the strategy that keeps its lead under both. In
+  a first check on two seeds, `zone_split` dropped from 14-15 points to 4-8; the radio settings
+  alone cost about 4 points and the floor most of the rest. Hover endurance is now measured
   from the PX4 battery logs: a drone reaches PX4's critical level after about 562 s, so most
   drones land shortly before the 10-minute limit (see docs/model.md, "Hover endurance").
 - **Mostly one drone.** Drone 6 (Vicon body `safmc_drone2`) flew every fitted flight. Drone 8
   (`safmc_drone1`) has only three Vicon flights, and all three are held out for testing. Its
   15 Dec rectangle shows no extra sideways flow error, so the per-axis split may be drone 6's
-  own. Calibrate `SENS_FLOW_SCALE` on each drone: the error crosses zero near 0.886.
-- **Not modelled yet.** Bursty radio loss (Todo W-3), the S-1 failsafe as a lost drone, runaways
-  from scan matching against a distorted SLAM map, and NDT (`icp_map` stands in).
+  own. Calibrate `SENS_FLOW_SCALE` on each drone: the error crosses zero near 0.886. The Vicon
+  room is no longer available, so further flights are measured by tape: fly a marked 5 m
+  course forward and sideways with PX4 logging on and measure each landing's offset from the
+  target. That gives a drone's flow scale per axis and its landing spread, not its hover drift.
+- **Not modelled yet.** Bursty radio loss (Todo W-3, part of the `radio-per-packet` work), the
+  S-1 failsafe as a lost drone (on hold), runaways from scan matching against a distorted SLAM
+  map, and NDT (`icp_map` stands in).
 - **Known differences from the real flights.** The sim accepts sequential ICP matches more often
   than the lab rectangle did (73 % against 55-65 %). The lab had people and furniture, which the
   arena will not, so the arena may sit closer to the sim. Drone 8's 15 Dec rectangle drifted

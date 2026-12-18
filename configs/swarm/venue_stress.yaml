@@ -1,0 +1,32 @@
+# Swarm config: the default swarm under a harsh venue.
+# The venue's radio walls, 2.4 GHz congestion and floor texture can't be measured before the
+# competition, so compare strategies here as well as on default.yaml. A strategy that keeps
+# its lead under both is the safer pick. Every change from default.yaml is marked.
+name: venue_stress
+description: default swarm with heavy radio loss, a busy 2.4 GHz band and patches of poor floor texture
+
+run:
+  seeds: 0-9          # same seeds as default.yaml, so the two compare fairly
+  workers: 0
+  record: light
+  fast: false
+
+swarm:
+  n_drones: 15
+
+loc:
+  method: hybrid
+  hybrid_known: amcl
+  hybrid_unknown: nanoslam
+
+comms:
+  protocol: espnow_mesh
+  wall_loss_db: 8.0         # default 4: thicker boards or metal framing
+  interference_dbm: -85.0   # default -95: other teams and venue Wi-Fi in band
+  ext_busy_frac: 0.35       # default 0.10: a third of airtime taken by other traffic
+
+arena:
+  floor_poor_texture_frac: 0.05   # default 0: 5 % of the floor gives optical flow dropouts (0.15 is brutal)
+
+sim:
+  mission_time_s: 600
