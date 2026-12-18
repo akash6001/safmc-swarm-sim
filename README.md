@@ -1,4 +1,4 @@
-# safmc_sim: SAFMC 2027 Category Swarm simulator
+# SAFMC 2027 Category Swarm simulator
 
 A simulator of the SAFMC 2027 Category Swarm search-and-rescue mission, built around
 the team's actual hardware (ESP32-S3 + PX4 optical flow + ring of eight VL53L5CX
