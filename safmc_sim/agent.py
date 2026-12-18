@@ -93,6 +93,9 @@ class Agent:
         self.search_done = False
         self.repeat = []               # (t_next, kind, payload, size, n_left)
         self.claim_history = []
+        self.strategy = getattr(sim, "strategy", None)   # plug-in Strategy or None (built-in)
+        from .strategy_api import DroneAPI
+        self.api = DroneAPI(self)
 
     # ================================================================ messages
     def on_msg(self, m, t):
@@ -122,6 +125,9 @@ class Agent:
             self.kn.merge_delta(*p["delta"])
         elif k == "keyframe":
             self.loc.on_keyframe_msg(p, self.sim.swarm.odom_pose(self.i))
+        elif k.startswith("x:"):
+            if self.strategy is not None:
+                self.strategy.on_message(self.api, k[2:], p.get("_payload", {}), m.origin, t)
         elif k == "assign":
             if p["drone"] == self.i:
                 self.assigned_central = p
@@ -207,6 +213,8 @@ class Agent:
         d = self.targets[tid]
         if new:
             self.sim.log_event(t, "detect", self.i, tid)
+            if self.strategy is not None:
+                self.strategy.on_detect(self.api, tid, tp, tuple(float(x) for x in d["pos"]), t)
             self.send("target", {"tid": tid, "type": tp, "pos": d["pos"].copy(), "n": d["n"]}, 18,
                       repeats=self.cfg.comms.msg_repeats, t=t)
             if self.cfg.tasks.allocation == "finder_lands" and self._may_land():
@@ -254,6 +262,11 @@ class Agent:
         if self.role == "reporter" and t >= self._report_time():
             if self._do_report(t):
                 return
+        if self.strategy is not None and self.mode not in ("approach", "report"):
+            if self.strategy.on_decide(self.api, t):
+                if self.mode not in ("goto_task", "landing"):
+                    self.mode = "search"
+                return
         if self.mode == "approach":
             self._approach(t)
             return
@@ -278,6 +291,10 @@ class Agent:
 
     # ================================================================ roles / search
     def _may_land(self):
+        if self.strategy is not None:
+            r = self.strategy.may_land(self.api, self.sim.t)
+            if r is not None:
+                return bool(r)
         if self.role == "reporter":
             return False
         if self.role == "explorer" and not self.cfg.strategy.explorers_can_land:
@@ -290,6 +307,12 @@ class Agent:
         return True
 
     def _search(self, t):
+        if self.strategy is not None:
+            self.strategy.search(self.api, t)
+            return
+        self._builtin_search(t)
+
+    def _builtin_search(self, t):
         st = self.cfg.strategy
         if st.name == "wallfollow":
             self._wallfollow(t)
@@ -315,6 +338,9 @@ class Agent:
         inside = (X > 0.15) & (X < a.W - 0.15) & (Y > a.y_band + 0.15) & (Y < a.H - 0.15)
         vra = (X >= a.x_known) & (Y < a.y_unknown)
         m = inside & ~vra
+        if isinstance(region, (tuple, list, np.ndarray)):
+            x0, y0, x1, y1 = region
+            return m & (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)
         if region == "unknown":
             m &= Y > a.y_unknown + 0.1
         elif region == "known":
@@ -377,7 +403,7 @@ class Agent:
         g = self._gain_map("all")
         return float(g[i[0], j[0]])
 
-    def _pick_cov_goal(self, t, region):
+    def _pick_cov_goal(self, t, region, shared=True):
         st = self.cfg.strategy
         kn = self.kn
         gain = self._gain_map(region)
@@ -395,7 +421,7 @@ class Agent:
         # teammate goals / positions: utility discount (Burgard et al. 2005)
         pen = np.ones_like(g)
         R = st.teammate_penalty_m
-        for j, n in self.nbr.items():
+        for j, n in (self.nbr.items() if shared else ()):
             if self.sim.t - n["t"] > 3.0 or n["mode"] in (5, 7):
                 continue
             for p in (n["goal"], n["pos"]):
@@ -810,6 +836,8 @@ class Agent:
         self.landed_pos_est = est.copy()
         self.sim.log_event(t, "landed", self.i, covers)
         self._tx_landed(t)
+        if self.strategy is not None:
+            self.strategy.on_landed(self.api, t)
 
     def _tx_landed(self, t):
         if self.landed_pos_est is None:

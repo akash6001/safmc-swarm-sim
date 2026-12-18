@@ -51,13 +51,19 @@ class Simulation:
         self.t_start = None
         self.t_deadline = cfg.sim.mission_time_s + 10.0     # refined at take-off
         self.events = []
+        from .strategy_api import World, make_strategy
+        self.strategy, self.strategy_path = make_strategy(cfg)
+        self.world = World(self, self.strategy.params if self.strategy is not None else {})
         self._assign_roles()
         self.agents = []
         for i in range(N):
             loc = make_localiser(cfg.loc.method, i, cfg, self.ctx, starts[i])
             ag = Agent(i, self, self.roles[i], loc, self.regions[i])
             self.agents.append(ag)
-        self._make_lanes()
+        if self.strategy is None:
+            self._make_lanes()
+        else:
+            self.strategy.setup(self.world)
         self.gcs = GCSAllocator(self) if cfg.tasks.allocation == "central" else None
         # truth coverage grid
         self.truth_kn = Knowledge(self.arena.W, self.arena.H, cfg.map.search_res)
@@ -95,14 +101,27 @@ class Simulation:
                 roles[k] = "explorer"
         for k in range(n_rep):
             roles[N - 1 - k] = "reporter"
+        if self.strategy is not None:
+            custom = self.strategy.assign_roles(self.world)
+            if custom is not None:
+                if len(custom) != N:
+                    raise ValueError(f"assign_roles returned {len(custom)} roles for {N} drones")
+                roles = [str(r) for r in custom]
         self.roles = roles
         # take-off groups (max 2 simultaneous take-offs) [booklet 3.3.2]
         n2 = int(round(cfg.swarm.group2_frac * N))
         self.group = np.ones(N, int)
-        order = [k for k in range(N) if roles[k] == "explorer"] + [k for k in range(N) if roles[k] == "searcher"] + \
+        order = [k for k in range(N) if roles[k] == "explorer"] + [k for k in range(N) if roles[k] not in ("explorer", "reporter")] + \
                 [k for k in range(N) if roles[k] == "reporter"]
         for k in order[N - n2:]:
             self.group[k] = 2
+        if self.strategy is not None:
+            g = self.strategy.takeoff_groups(self.world)
+            if g is not None:
+                g = np.asarray(g, int)
+                if len(g) != N or not set(g.tolist()) <= {1, 2}:
+                    raise ValueError("takeoff_groups must return 1 or 2 for every drone (booklet: max 2 groups)")
+                self.group = g
         g1 = np.nonzero(self.group == 1)[0]
         g2 = np.nonzero(self.group == 2)[0]
         spread = min(cfg.swarm.takeoff_spread_s, 9.5)
