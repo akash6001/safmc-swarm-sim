@@ -141,6 +141,17 @@ DEFAULTS: dict[str, Any] = {
         "outlier_p": 0.01,
         "self_hit_range": 0.0,     # >0 to simulate frame/leg returns
     },
+    "tilt": {  # body tilt seen by the ToF ring (rows tip toward floor/ceiling) [PX4 logs, drone 6, 54 flights]
+        "enabled": True,           # False = ring stays level (the old model)
+        # tilt = atan(|a_thrust| / g) along the thrust acceleration (the dynamics' lagged PX4 acc), plus:
+        "noise_deg": 0.22,         # attitude minus acceleration-setpoint tilt, rms per axis [PX4 logs]
+        "noise_tau": 0.375,         # its correlation time [s] [PX4 logs]
+        "trim_sigma_deg": 0.5,     # steady lean per flight, each body axis [PX4 logs: sd 0.53 roll / 0.47 pitch];
+                                   # may be partly IMU level-calibration bias, so 0 is a fair lower bound
+        "ceiling_height": None,    # m above the floor; None = no ceiling within ToF range [assume]
+        "floor_grazing": True,     # floor/ceiling returns follow the wall grazing law (detection * cos(inc)^k,
+                                   # footprint spread); False = full detection like a wall seen head-on [assume]
+    },
     "camera": {  # OV2640 on XIAO ESP32S3 Sense, AprilTag 36h11 [lab 7 Dec]
         "enabled": True,
         "width": 320, "height": 240,

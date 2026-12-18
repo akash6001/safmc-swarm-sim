@@ -32,7 +32,7 @@ GRAV = 9.81
 
 
 class Swarm:
-    def __init__(self, cfg, arena, start_poses_assumed, rng):
+    def __init__(self, cfg, arena, start_poses_assumed, rng, rng_tilt=None):
         self.cfg = cfg
         self.arena = arena
         self.rng = rng
@@ -87,6 +87,18 @@ class Swarm:
         self.dist_flown = np.zeros(N)
         self.n_resets = np.zeros(N, int)
         self.t = 0.0
+        # body tilt (what the ToF ring sees). Own random stream, so turning tilt on or off leaves
+        # every other draw (dynamics, sensors, radio) unchanged and runs stay paired.
+        if rng_tilt is None:
+            try:
+                rng_tilt = np.random.default_rng(rng.bit_generator.seed_seq.spawn(1)[0])
+            except AttributeError:
+                rng_tilt = np.random.default_rng(0)
+        self.rng_tilt = rng_tilt
+        tc = cfg.get("tilt") or {}
+        self.tilt_on = bool(tc.get("enabled", False))
+        self.tilt_trim_body = rng_tilt.normal(0, math.radians(tc.get("trim_sigma_deg", 0.0)), (N, 2))
+        self.tilt_noise = np.zeros((N, 2))
 
     # -------------------------------------------------------------- helpers
     @property
@@ -152,6 +164,7 @@ class Swarm:
         if len(idx):
             self._control_and_integrate(idx, dt)
         self._vertical(dt)
+        self._tilt_noise(idx, dt)
         self._odometry(idx, dt)
         self._battery(dt)
         self._collisions()
@@ -198,6 +211,35 @@ class Swarm:
         dyc = np.clip(dy, -rmax, rmax)
         self.yawL[idx] = G.wrap(self.yawL[idx] + dyc)
         self.yaw[idx] = G.wrap(self.yawL[idx] - self.dpsi[idx])
+
+    def _tilt_noise(self, idx, dt):
+        if not self.tilt_on or len(idx) == 0:
+            return
+        tc = self.cfg.tilt
+        tau = max(float(tc.noise_tau), 1e-3)
+        sig = math.radians(tc.noise_deg)
+        n = self.tilt_noise
+        n[idx] += (-n[idx] / tau) * dt + sig * math.sqrt(2 * dt / tau) * self.rng_tilt.normal(size=(len(idx), 2))
+
+    def lean(self, idx):
+        """Horizontal lean vector of each drone's body up-axis, world frame: (n,2), |l| = tan(tilt).
+
+        A quadrotor makes horizontal acceleration a by tilting its thrust: tan(tilt) = |a| / g, leaning
+        toward a (nose down when speeding up forward, nose up when braking). The PX4 logs show the attitude
+        follows the acceleration setpoint to 0.2 deg rms; that residual and a steady per-flight lean
+        (body frame, turns with yaw) are added. Zero when tilt is off.
+        """
+        idx = np.asarray(idx)
+        if not self.tilt_on:
+            return np.zeros((len(idx), 2))
+        lean = self.acc[idx] / GRAV + np.tan(self.tilt_noise[idx])
+        lean += G.rotate(np.tan(self.tilt_trim_body[idx]), self.yaw[idx])
+        return lean
+
+    def tilt_deg(self, idx=None):
+        """Tilt angle from level [deg] for drones idx (all if None)."""
+        idx = np.arange(self.N) if idx is None else np.asarray(idx)
+        return np.degrees(np.arctan(np.linalg.norm(self.lean(idx), axis=1)))
 
     def _vertical(self, dt):
         cfg = self.cfg

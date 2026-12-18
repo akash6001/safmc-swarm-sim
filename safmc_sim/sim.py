@@ -32,6 +32,7 @@ class Simulation:
         self.cfg = cfg
         ss = np.random.SeedSequence(int(cfg.seed) + 1)
         r_dyn, r_sens, r_comm, r_misc = (np.random.default_rng(s) for s in ss.spawn(4))
+        r_tilt = np.random.default_rng(ss.spawn(1)[0])      # 5th child: leaves the first four unchanged
         self.rng_sens = r_sens
         self.rng_misc = r_misc
         self.arena = arena if arena is not None else AR.generate(cfg)
@@ -40,7 +41,7 @@ class Simulation:
             print(f"warning: booklet requires 10-25 drones per run (got {N})")
         self.N = N
         starts = self._start_layout(N)
-        self.swarm = Swarm(cfg, self.arena, starts, r_dyn)
+        self.swarm = Swarm(cfg, self.arena, starts, r_dyn, rng_tilt=r_tilt)
         self.tof = ToFRing(cfg)
         self.cam = Camera(cfg, self.arena)
         self.footprint = Footprint(cfg, self.cam)
