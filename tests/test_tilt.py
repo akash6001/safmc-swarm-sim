@@ -126,6 +126,23 @@ def test_ceiling_returns_when_set():
     assert np.all(np.isnan(none["rows"][0, back, 0]))
 
 
+def test_floor_grazing_lowers_floor_detection():
+    # the floor is hit at a few degrees of incidence, so with floor_grazing it is detected like a wall seen edge-on
+    def count(grazing):
+        n = 0
+        for s in range(20):
+            cfg = _cfg(floor_grazing=grazing)
+            a = 9.81 * math.tan(math.radians(4.0))
+            arena, sw = _hovering(cfg, acc=(a, 0.0))
+            cfg.tof.outlier_p = 0.0
+            sc = ToFRing(cfg).scan(arena, sw, np.array([0]), np.random.default_rng(s))
+            n += int(sc["floor_rows"].sum())
+        return n
+    full, graze = count(False), count(True)
+    assert full > 0
+    assert graze < 0.7 * full
+
+
 def test_tilt_has_its_own_random_stream():
     """Turning tilt on must not change the dynamics' random draws (paired comparisons)."""
     out = []
