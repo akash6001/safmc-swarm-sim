@@ -18,6 +18,7 @@ Workflow (see README "Simulation workflow")
   python -m safmc_sim validate [--quick] [--tag t]
   python -m safmc_sim flights  build --vicon DIR --ulog DIR [--out validation/data]
   python -m safmc_sim flights  battery --ulog DIR      (hover endurance from PX4 battery logs)
+  python -m safmc_sim compute  [--swarm configs/swarm/default.yaml] [--strategy NAME ...] [--seeds 0-1] [--compare]
 """
 from __future__ import annotations
 
@@ -128,7 +129,18 @@ def main(argv=None):
     p.add_argument("--vicon", default=None, help="Vicon folder (build only)")
     p.add_argument("--ulog", required=True)
     p.add_argument("--out", default=None)
+    p = sub.add_parser("compute", help="onboard ESP32 compute budget: per-task load, drops, latency, memory")
+    p.add_argument("--swarm", default=None, help="swarm config YAML (default: configs/swarm/default.yaml)")
+    p.add_argument("--strategy", action="append", default=[], help="strategy to fly (repeat for several)")
+    p.add_argument("--seeds", default="0")
+    p.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    p.add_argument("--time", type=float, default=None, help="stop each run after this many seconds")
+    p.add_argument("--workers", type=int, default=None)
+    p.add_argument("--compare", action="store_true", help="also fly with unlimited compute and show the mission results")
+    p.add_argument("--static", action="store_true", help="static estimate and memory plan only (no runs)")
     a = ap.parse_args(argv)
+    if a.cmd == "compute":
+        return _compute(a)
     if a.cmd in ("strategy", "record", "results", "metrics", "compare", "review", "validate", "flights"):
         return _workflow(a)
 
@@ -188,6 +200,23 @@ def main(argv=None):
         print(json.dumps(summ, indent=1))
         return 0
     return 1
+
+
+def _compute(a):
+    import os
+    from . import compute as C
+    from .workflow import REPO_ROOT, load_swarm
+    sw = a.swarm or os.path.join(REPO_ROOT, "configs", "swarm", "default.yaml")
+    sets = _overrides(a.set)
+    runs = None
+    if a.static:
+        _, _, _, ov = load_swarm(sw)
+        ov.update(sets)
+        cfg = make_config(None, overrides=ov)
+    else:
+        cfg, runs = C.run_budget(sw, a.strategy or None, _seeds(a.seeds), sets, a.time, a.workers, a.compare)
+    print(C.format_report(cfg, runs=runs))
+    return 0
 
 
 def _workflow(a):
