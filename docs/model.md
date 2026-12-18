@@ -56,6 +56,12 @@ and what is left out. Every default in `safmc_sim/config.py` is tagged with its 
   ring looks over close low objects. Range noise, grazing-incidence spread, a detection
   probability falling with range, outliers and netting returns are modelled. The
   firmware column is the median of rows 2-5 with a 2.5 m "no target" cut [urex 3.3.2].
+* **Body tilt** (`tilt`): the ring tilts with the drone. Tilt = atan(thrust acceleration / g)
+  plus attitude noise (0.22 deg, 0.375 s) and a per-flight steady lean (0.5 deg per axis), fitted
+  from 54 PX4 flights of drone 6 (`validation/data/tilt_fit.json`). Each zone's elevation follows the
+  tilt, so the lowest row can see the floor (and an optional `ceiling_height`). Floor returns
+  use the wall grazing-incidence law (`floor_grazing`). See
+  `validation/reports/2026-12-18_tof_tilt.md`.
 * **Camera + AprilTag**: OV2640 at 320 x 240 (drone 8 calibration fx = 186.84). A tag
   decodes when its foreshortened short side is at least 10.3 px x quad_decimate, plus
   1.5 px per pixel of motion blur. This threshold was fitted to your tag-range numbers
