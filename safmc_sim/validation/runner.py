@@ -4,9 +4,10 @@ Sections
   1 Simulator checks     booklet scoring examples, full missions with a probe (walls, altitude,
                          battery, run time, take-off groups, score range, determinism)
   2 Lab rectangle        drone 8 logbook (3-4 Dec): landing errors and ICP acceptance bands
-  3 Fitted drone model   flow scale, heading and placement fitted from the L-1 flights, hold-out
+  3 Fitted drone model   flow scale, heading, placement and hover noise fitted from the L-1 flights, hold-out
                          checks, and which parameters rest on a single drone
   4 Flight replay        each real L-1 block flown in the sim, landing error vs Vicon
+  4b Hold-out flights    flights kept out of the fit and replay (validation/holdout.py)
   5 Statistics           score spread over seeds and how many seeds a comparison needs
   6 Unmeasured           every config value still marked [assume]
 
@@ -27,6 +28,7 @@ import numpy as np
 from ..config import make_config
 from . import checks as C
 from . import fit as F
+from . import holdout as HO
 from . import l1_replay as R
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -82,14 +84,24 @@ def validate(quick=False, out_root=None, tag="", workers=None, files=None, refit
     log("3/5 fitted drone model")
     fit = F.fit(DATA)
     raw = F.fit(DATA, fleet_factor=1.0)
+    mk = lambda ov: make_config(files, overrides=ov)
+    F.fit_hover(raw, DATA, mk, n_seeds=10 if quick else 20)
+    for k in ("drone.turbulence_acc", "odom.vel_noise"):      # noise terms: no fleet widening
+        if k in raw["params"]:
+            fit["params"][k] = raw["params"][k]
+    fit["notes"] += [n for n in raw["notes"] if n.startswith("Hover noise")]
     if refit:
         F.write(fit, os.path.join(DATA, "l1_fit.json"), os.path.join(ROOT, "configs", "fitted", "l1.yaml"))
     rep["sections"]["fit"] = fit
 
-    log("4/5 flight replay vs Vicon")
+    log("4/5 flight replay vs Vicon, and the hold-out flights")
     cfg = make_config(files, overrides=F.overrides(raw))
     rp = R.compare(cfg, DATA, n_seeds=12 if quick else 40)
     rep["sections"]["replay"] = rp
+    cfg_fleet = make_config(files, overrides=F.overrides(fit))
+    ho, ho_real = HO.run(cfg, DATA, n_seeds=12 if quick else 40, cfg_fleet=cfg_fleet)
+    rep["sections"]["holdout"] = ho
+    rep["sections"]["holdout_rect_real"] = ho_real
     with open(os.path.join(out_dir, "replay.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rp[0].keys()))
         w.writeheader()
@@ -118,7 +130,7 @@ def _status_counts(items):
 def render(rep):
     S = rep["sections"]
     L = [f"# Validation report {rep['created']}", ""]
-    allc = S["checks"] + S["lab"] + S["replay"]
+    allc = S["checks"] + S["lab"] + S["replay"] + [h for h in S.get("holdout", []) if h["status"] != "not judged"]
     L += [f"Mode: {'quick' if rep['quick'] else 'full'}. Took {rep['wall_time_s']:.0f} s. "
           f"Overall: {_status_counts(allc)}.", ""]
     L += ["## 1. Simulator checks", "", "| Check | Result | Detail |", "|---|---|---|"]
@@ -157,7 +169,22 @@ def render(rep):
         L.append(f"| {r['block']} | {r['method']} ({r['sim_method']}) | {r['target']} | {r['n_real']} | {r['real_median_m']:.2f} | "
                  f"{r['sim_median_m']:.2f} | {r['sim_p90_m']:.2f} | {r['runaways_real']} | {r['status']} |")
     L += ["", "Not modelled: runaways from scan matching against a distorted SLAM map (block 4/5 T2), "
-          "NDT (block 7 uses icp_map as a stand-in), per-axis flow scale.", ""]
+          "NDT (block 7 uses icp_map as a stand-in).", ""]
+    if S.get("holdout"):
+        rr = S.get("holdout_rect_real", {})
+        L += ["## 4b. Hold-out flights", "",
+              "Flights the flight summary set aside (validation/data/holdout/): none of them is used in the fit or the "
+              f"replay. Each is flown in the sim with the fitted model; the real value holds if it falls between the "
+              f"{HO.P_LO:.0f}th and {HO.P_HI:.0f}th percentile of the simulated flights.", "",
+              "| Check | Real | Sim median | Sim 5-95 % | Percentile | Result |", "|---|---|---|---|---|---|"]
+        for h in S["holdout"]:
+            L.append(f"| {h['name']} | {h['real']} | {h['sim_median']} | {h['sim_p5_p95'][0]} to {h['sim_p5_p95'][1]} | "
+                     f"{h['percentile']} | {h['status']} |")
+        notes = [h["note"] for h in S["holdout"] if h.get("note")]
+        if rr:
+            L += ["", f"15 Dec rectangle as flown (Vicon stops): legs {rr.get('legs')} m against 5.5 / 7.5 / 5.5 / 7.5 commanded; "
+                      f"forward scale error {rr['fwd']:+.3f}, sideways {rr['side']:+.3f}."]
+        L += [""] + [f"- {n}" for n in notes] + [""]
     st = S["stats"]
     L += ["## 5. Statistics", "",
           f"Score over {st['n_seeds']} seeds: mean {st['score_mean']:.1f}, sd {st['score_sd']:.1f}. "

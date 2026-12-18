@@ -44,7 +44,9 @@ def test_fit_flags_single_drone_and_holds_out():
     assert r["n_flight_controllers"] == 1
     assert all(v["single_drone"] for k, v in r["params"].items() if not k.startswith("_"))
     ov = F.overrides(r)
-    assert 0.0 < ov["odom.scale_mean"] < 0.06 and ov["odom.scale_sigma"] > F.fit(DATA, 1.0)["params"]["odom.scale_sigma"]["value"]
+    # forward scale near zero at SENS_FLOW_SCALE 0.90; drone 6 over-reads sideways by a few per cent more
+    assert -0.03 < ov["odom.scale_mean"] < 0.06 and ov["odom.scale_sigma"] > F.fit(DATA, 1.0)["params"]["odom.scale_sigma"]["value"]
+    assert 0.0 < ov["odom.scale_side_mean"] < 0.12
     assert all(h["status"] in ("holds", "shifts", "not enough flights") for h in r["holdout"])
 
 
@@ -56,3 +58,14 @@ def test_replay_one_flight_lands_near_cross():
     cfg = make_config()
     r = R.fly_goto(cfg, R.vicon_room(cfg, DATA), "mcl", CROSSES["T1"], seed=3)
     assert r["landed"] and r["err_m"] < 0.8
+
+
+@pytest.mark.skipif(not has_data, reason="no flight data")
+def test_holdout_flights_kept_out_and_rectangle_read():
+    from safmc_sim.validation import holdout as H
+    from safmc_sim.validation.flightlog import load_flights
+    fl = load_flights(DATA)
+    assert set(fl[fl.holdout == 1].flight_id) == {39, 63, 82}
+    r = H.real_rectangle(DATA)
+    assert r["n_stops"] == 4 and 0.8 < r["closure_m"] < 1.2
+    assert 0.08 < r["fwd"] < 0.14 and 0.08 < r["side"] < 0.14

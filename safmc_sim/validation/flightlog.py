@@ -324,6 +324,14 @@ def block_of(t, blocks):
     return None
 
 
+# Vicon object -> drone number (hardware ID check in the flight summary: safmc_drone2 is drone 6's
+# board ...0041003f, safmc_drone1 is drone 8's board ...003e0034)
+VICON_DRONE = {"safmc_drone2": 6, "safmc_drone1": 8}
+# Flights held out of every fit and every replay comparison, and tested on their own (validation/holdout.py).
+# Chosen in the flight summary (data/flight_summary/holdout on the flight-summary branch), by local takeoff time.
+HOLDOUT_TIMES = ("2026-12-18 13:07:51", "2026-12-18 14:28:44", "2026-12-18 17:43:12")
+
+
 # ---------------------------------------------------------------- build the derived data set
 def build(vicon_dir, ulog_dir, out_dir, blocks_path=None, progress=print):
     blocks_path = blocks_path or os.path.join(out_dir, "l1_blocks.csv")
@@ -355,11 +363,13 @@ def build(vicon_dir, ulog_dir, out_dir, blocks_path=None, progress=print):
         for key in ("ekf_fwd", "ekf_right", "sp_fwd", "sp_right", "flow_scale", "ev_ctrl", "air_s", "heading0_deg"):
             f[f"log_{key}" if key == "air_s" else key] = l.get(key, "")
         f["day"] = f["local_time"][:10]
+        f["drone"] = VICON_DRONE.get(f["subject"], "")
+        f["holdout"] = int(f["local_time"] in HOLDOUT_TIMES)
     os.makedirs(out_dir, exist_ok=True)
     fcols = ["flight_id", "local_time", "day", "subject", "session", "kind", "block", "method", "target",
              "air_s", "fwd", "right", "err_fwd", "err_right", "err_m", "start_x", "start_y", "land_x", "land_y",
              "start_yaw_deg", "land_yaw_deg", "zmax", "alt_med", "speed_med", "speed_p90", "rate_hz", "max_gap_s",
-             "log", "fc", "match_cost", "log_air_s", "ekf_fwd", "ekf_right", "sp_fwd", "sp_right", "heading0_deg", "flow_scale", "ev_ctrl"]
+             "log", "fc", "match_cost", "log_air_s", "ekf_fwd", "ekf_right", "sp_fwd", "sp_right", "heading0_deg", "flow_scale", "ev_ctrl", "drone", "holdout"]
     _write(os.path.join(out_dir, "l1_flights.csv"), flights, fcols)
     # one row per PX4 log, for checking drone identity by hand
     fl_of_log = {lg: k for lg, (k, c) in match.items()}

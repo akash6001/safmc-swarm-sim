@@ -1,0 +1,72 @@
+# First hover on the Vicon flights (flight summary, data/flight_summary/per_flight.csv on the flight-summary branch).
+# hover_wander_ekf_cm: RMS spread of the EKF position. hover_drift_vicon_cm: largest true move from where the hover started.
+# Hold-out flights left out. On EV-fused flights the EKF wander also holds map corrections, so fits use flow-only rows.
+date,time,run,drone,method,hover_wander_ekf_cm,hover_drift_vicon_cm
+2026-12-17,15:26:03,8x8_15hz_run2_20261217_152603,6,flow only (block 1),2.9,6.2
+2026-12-17,15:32:40,8x8_15hz_run3_20261217_153240,6,flow only (block 1),0.9,1.6
+2026-12-17,15:38:24,8x8_15hz_run4_20261217_153824,6,flow only (block 1),1.7,3.8
+2026-12-17,16:02:17,8x8_15hz_run6_20261217_160217,6,flow only (block 1),3.0,7.8
+2026-12-17,16:58:01,8x8_15hz_run8_20261217_165801,6,flow only (block 1),3.2,6.1
+2026-12-17,17:00:01,8x8_15hz_run9_20261217_170001,6,,1.7,2.6
+2026-12-17,17:28:47,8x8_15hz_run12_20261217_172847,6,flow only (block 1),2.1,6.7
+2026-12-17,17:30:35,8x8_15hz_run13_20261217_173035,6,flow only (block 1),2.1,4.3
+2026-12-17,17:32:08,8x8_15hz_run14_20261217_173208,6,flow only (block 1),1.8,5.3
+2026-12-17,17:35:41,8x8_15hz_run15_20261217_173541,6,flow only (block 1),1.4,3.5
+2026-12-17,17:38:21,8x8_15hz_run16_20261217_173821,6,flow only (block 1),1.3,2.6
+2026-12-17,17:39:56,8x8_15hz_run17_20261217_173956,6,flow only (block 1),2.3,7.6
+2026-12-17,17:43:34,8x8_15hz_run18_20261217_174334,6,flow only (block 1),3.8,7.4
+2026-12-17,17:45:19,8x8_15hz_run19_20261217_174519,6,flow only (block 1),1.2,4.2
+2026-12-17,17:54:33,8x8_15hz_run23_20261217_175433,6,"flow only (sheet: block 3 MCL, accurate map; EV_CTRL 0)",2.7,9.9
+2026-12-17,17:56:17,8x8_15hz_run24_20261217_175617,6,"flow only (sheet: block 3 MCL, accurate map; EV_CTRL 0)",2.5,5.1
+2026-12-17,17:58:20,8x8_15hz_run25_20261217_175820,6,"flow only (sheet: block 3 MCL, accurate map; EV_CTRL 0)",2.7,4.6
+2026-12-17,18:01:24,8x8_15hz_run26_20261217_180124,6,"flow only (sheet: block 3 MCL, accurate map; EV_CTRL 0)",1.9,6.8
+2026-12-17,18:02:48,8x8_15hz_run27_20261217_180248,6,"flow only (sheet: block 3 MCL, accurate map; EV_CTRL 0)",4.3,18.8
+2026-12-17,18:04:15,8x8_15hz_run28_20261217_180415,6,"flow only (sheet: block 3 MCL, accurate map; EV_CTRL 0)",4.6,11.7
+2026-12-17,18:07:11,8x8_15hz_run29_20261217_180711,6,"flow only (sheet: block 3 MCL, accurate map; EV_CTRL 0)",0.9,3.8
+2026-12-17,18:08:20,8x8_15hz_run30_20261217_180820,6,"flow only (sheet: block 3 MCL, accurate map; EV_CTRL 0)",2.3,5.9
+2026-12-17,18:09:33,8x8_15hz_run31_20261217_180933,6,"flow only (sheet: block 3 MCL, accurate map; EV_CTRL 0)",2.5,3.1
+2026-12-18,12:20:17,8x8_15hz_run1_20261218_122017,6,MCL tape map,7.2,6.0
+2026-12-18,12:26:34,8x8_15hz_run2_20261218_122634,6,MCL tape map,2.1,4.0
+2026-12-18,12:28:45,8x8_15hz_run3_20261218_122845,6,MCL tape map,3.7,6.2
+2026-12-18,12:31:19,8x8_15hz_run4_20261218_123119,6,MCL tape map,2.6,4.1
+2026-12-18,12:34:12,8x8_15hz_run5_20261218_123412,6,MCL tape map,3.5,8.8
+2026-12-18,12:46:51,8x8_15hz_run6_20261218_124651,6,MCL tape map,8.6,7.4
+2026-12-18,12:51:18,8x8_15hz_run7_20261218_125118,6,MCL tape map,4.1,4.6
+2026-12-18,12:52:45,8x8_15hz_run8_20261218_125245,6,MCL tape map,3.1,7.2
+2026-12-18,12:54:05,8x8_15hz_run9_20261218_125405,6,MCL tape map,2.7,8.2
+2026-12-18,13:11:21,8x8_15hz_run11_20261218_131121,6,"wall heading (EV yaw, EV_CTRL 8)",2.2,5.9
+2026-12-18,13:12:42,8x8_15hz_run12_20261218_131242,6,"wall heading (EV yaw, EV_CTRL 8)",3.0,6.0
+2026-12-18,13:14:45,8x8_15hz_run13_20261218_131445,6,"wall heading (EV yaw, EV_CTRL 8)",1.9,6.7
+2026-12-18,13:16:05,8x8_15hz_run14_20261218_131605,6,"wall heading (EV yaw, EV_CTRL 8)",2.3,5.5
+2026-12-18,13:18:29,8x8_15hz_run15_20261218_131829,6,"wall heading (EV yaw, EV_CTRL 8)",2.6,7.7
+2026-12-18,13:20:10,8x8_15hz_run16_20261218_132010,6,"wall heading (EV yaw, EV_CTRL 8)",2.0,6.2
+2026-12-18,13:21:24,8x8_15hz_run17_20261218_132124,6,"wall heading (EV yaw, EV_CTRL 8)",2.0,4.6
+2026-12-18,13:22:47,8x8_15hz_run18_20261218_132247,6,"wall heading (EV yaw, EV_CTRL 8)",2.3,5.5
+2026-12-18,13:40:00,8x8_15hz_run20_20261218_134000,6,MCL SLAM map,4.7,17.0
+2026-12-18,13:41:53,8x8_15hz_run21_20261218_134153,6,MCL SLAM map,8.1,5.7
+2026-12-18,13:43:34,8x8_15hz_run22_20261218_134334,6,MCL SLAM map,3.6,8.2
+2026-12-18,13:47:19,8x8_15hz_run23_20261218_134719,6,MCL SLAM map,16.7,4.3
+2026-12-18,13:55:08,8x8_15hz_run25_20261218_135508,6,MCL SLAM map,2.1,6.5
+2026-12-18,13:57:42,8x8_15hz_run26_20261218_135742,6,MCL SLAM map,5.8,4.4
+2026-12-18,13:59:58,8x8_15hz_run27_20261218_135958,6,MCL SLAM map,117.8,10.8
+2026-12-18,14:02:03,8x8_15hz_run29_20261218_140203,6,MCL SLAM map,3.2,9.1
+2026-12-18,14:13:08,8x8_15hz_run30_20261218_141308,6,MCL SLAM map,3.6,8.5
+2026-12-18,14:14:43,8x8_15hz_run31_20261218_141443,6,MCL SLAM map,4.7,6.6
+2026-12-18,14:16:11,8x8_15hz_run32_20261218_141611,6,MCL SLAM map,7.5,7.6
+2026-12-18,14:24:23,8x8_15hz_run33_20261218_142423,6,AMCL SLAM map,63.5,2.2
+2026-12-18,14:27:04,8x8_15hz_run34_20261218_142704,6,AMCL SLAM map,7.4,7.1
+2026-12-18,14:32:46,8x8_15hz_run36_20261218_143246,6,AMCL SLAM map,10.5,3.8
+2026-12-18,14:34:35,8x8_15hz_run37_20261218_143435,6,AMCL SLAM map,1.9,4.8
+2026-12-18,14:36:07,8x8_15hz_run38_20261218_143607,6,AMCL SLAM map,2.8,9.8
+2026-12-18,14:37:36,8x8_15hz_run39_20261218_143736,6,AMCL SLAM map,5.7,6.5
+2026-12-18,14:51:59,8x8_15hz_run42_20261218_145159,6,ICP SLAM map,1.9,5.7
+2026-12-18,14:54:39,8x8_15hz_run44_20261218_145439,6,ICP SLAM map,1.4,4.1
+2026-12-18,16:47:33,8x8_15hz_run45_20261218_164733,6,NDT SLAM map,3.4,5.6
+2026-12-18,16:49:45,8x8_15hz_run46_20261218_164945,6,NDT SLAM map,3.4,8.6
+2026-12-18,16:54:07,8x8_15hz_run47_20261218_165407,6,NDT SLAM map,1.8,3.9
+2026-12-18,16:57:03,8x8_15hz_run48_20261218_165703,6,NDT SLAM map,3.2,5.3
+2026-12-18,17:00:30,8x8_15hz_run49_20261218_170030,6,NDT SLAM map,1.9,5.3
+2026-12-18,17:02:02,8x8_15hz_run50_20261218_170202,6,NDT SLAM map,2.9,9.5
+2026-12-18,17:03:13,8x8_15hz_run51_20261218_170313,6,NDT SLAM map,2.0,7.8
+2026-12-18,17:04:33,8x8_15hz_run52_20261218_170433,6,NDT SLAM map,1.6,3.4
+2026-12-18,17:09:31,8x8_15hz_run56_20261218_170931,6,NDT SLAM map,2.9,8.7

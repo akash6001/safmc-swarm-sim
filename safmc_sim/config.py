@@ -115,6 +115,8 @@ DEFAULTS: dict[str, Any] = {
     "odom": {  # PX4 EKF2 optical flow + rangefinder + gyro, no compass [urex 3.2.1]
         "scale_mean": 0.02,        # flow over-reads distance 2-3 % [urex 4.4]
         "scale_sigma": 0.01,
+        "scale_side_mean": 0.0,    # extra scale error on the sideways axis (drone 6: +5.5 % over forward)
+        "scale_side_sigma": 0.0,   # drone-to-drone spread of that extra; 0 = same for every drone
         "vel_noise": 0.02,         # coloured velocity noise std [m/s] (calibrated vs lab landing errors)
         "vel_noise_tau": 0.6,
         "gyro_bias_sigma_dps": 0.012,  # heading drift < 0.03 deg/s [urex 5.2]

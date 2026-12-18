@@ -7,36 +7,30 @@
  "fleet_factor": 1.414,
  "params": {
   "odom.scale_mean": {
-   "value": 0.0217,
-   "from_flights": 19,
+   "value": -0.0019,
+   "from_flights": 8,
    "single_drone": true,
-   "how": "mean along-track (PX4 estimate / Vicon) - 1 at the final hover, flow-only blocks, SENS_FLOW_SCALE 0.90"
+   "how": "mean along-track (PX4 estimate / Vicon) - 1 at the final hover on T1 (straight ahead), flow-only blocks, SENS_FLOW_SCALE 0.90"
   },
   "odom.scale_sigma": {
-   "value": 0.0423,
-   "raw": 0.0299,
-   "from_flights": 19,
+   "value": 0.0274,
+   "raw": 0.0193,
+   "from_flights": 14,
    "single_drone": true,
-   "how": "sd of the same, times the fleet factor"
+   "how": "flight-to-flight sd within each axis, pooled, times the fleet factor"
   },
-  "drone.placement_yaw_sigma_deg": {
-   "value": 4.752,
-   "raw": 3.911,
-   "from_flights": 19,
+  "odom.scale_side_mean": {
+   "value": 0.0563,
+   "raw_se": 0.0095,
+   "from_flights": 6,
    "single_drone": true,
-   "how": "rms heading error at the final hover (bias + spread); spread matches the Vicon yaw-at-rest spread of 2.7 deg from 68 takeoffs"
+   "how": "T2 (straight right) scale error minus T1"
   },
-  "_heading_err_deg": {
-   "value": {
-    "n": 19,
-    "mean": 2.8302,
-    "sd": 2.509,
-    "median": 2.8555,
-    "p10": -0.5686,
-    "p90": 5.8546
-   },
-   "context_only": true,
-   "how": "PX4 heading vs Vicon direction flown at the final hover, flow-only blocks"
+  "odom.scale_side_sigma": {
+   "value": 0.0563,
+   "raw": 0.0,
+   "single_drone": true,
+   "how": "fleet: guess, drone-to-drone sd equal to the size of the axis difference; one drone: 0 (its spread is in scale_sigma)"
   },
   "_flow_scale_by_axis": {
    "value": {
@@ -60,43 +54,97 @@
    "context_only": true,
    "how": "scale error on T1 (straight ahead) vs T2 (straight right)"
   },
-  "_flight.speed": {
+  "_flow_scale_vs_param": {
    "value": {
-    "n": 73,
-    "mean": 0.2263,
-    "sd": 0.0183,
-    "median": 0.2286,
-    "p10": 0.2037,
-    "p90": 0.2505
+    "slope_per_unit": 1.5,
+    "zero_at": 0.8856,
+    "by_setting": {
+     "0.83": {
+      "n": 2,
+      "mean": -0.082,
+      "sd": 0.0036,
+      "median": -0.082,
+      "p10": -0.084,
+      "p90": -0.0799
+     },
+     "0.87": {
+      "n": 1,
+      "mean": -0.0303,
+      "sd": 0.0,
+      "median": -0.0303,
+      "p10": -0.0303,
+      "p90": -0.0303
+     },
+     "0.90": {
+      "n": 19,
+      "mean": 0.0217,
+      "sd": 0.0299,
+      "median": 0.0242,
+      "p10": -0.0109,
+      "p90": 0.0578
+     }
+    }
    },
    "context_only": true,
-   "from_flights": 73,
+   "from_flights": 22,
+   "how": "straight-line fit of scale error against SENS_FLOW_SCALE, flow-only flights, logs 101-103 left out (loose sensor)"
+  },
+  "drone.placement_yaw_sigma_deg": {
+   "value": 4.797,
+   "raw": 3.938,
+   "from_flights": 19,
+   "single_drone": true,
+   "how": "rms heading error at the final hover (bias + spread); spread matches the Vicon yaw-at-rest spread of 2.7 deg from 66 takeoffs"
+  },
+  "_heading_err_deg": {
+   "value": {
+    "n": 19,
+    "mean": 2.8302,
+    "sd": 2.509,
+    "median": 2.8555,
+    "p10": -0.5686,
+    "p90": 5.8546
+   },
+   "context_only": true,
+   "how": "PX4 heading vs Vicon direction flown at the final hover, flow-only blocks"
+  },
+  "_flight.speed": {
+   "value": {
+    "n": 70,
+    "mean": 0.226,
+    "sd": 0.0184,
+    "median": 0.2276,
+    "p10": 0.2035,
+    "p90": 0.2504
+   },
+   "context_only": true,
+   "from_flights": 70,
    "how": "5 Hz Vicon track, 1 s differences; profile of the L-1 test flights"
   },
   "_flight.hover_before": {
    "value": {
-    "n": 73,
-    "mean": 9.5397,
-    "sd": 4.6756,
+    "n": 70,
+    "mean": 9.6114,
+    "sd": 4.6194,
     "median": 11.6,
     "p10": 0.0,
     "p90": 12.2
    },
    "context_only": true,
-   "from_flights": 73,
+   "from_flights": 70,
    "how": "5 Hz Vicon track, 1 s differences; profile of the L-1 test flights"
   },
   "_flight.hover_after": {
    "value": {
-    "n": 73,
-    "mean": 7.1562,
-    "sd": 2.2394,
+    "n": 70,
+    "mean": 7.1171,
+    "sd": 2.2314,
     "median": 6.6,
-    "p10": 6.24,
-    "p90": 9.72
+    "p10": 6.38,
+    "p90": 9.44
    },
    "context_only": true,
-   "from_flights": 73,
+   "from_flights": 70,
    "how": "5 Hz Vicon track, 1 s differences; profile of the L-1 test flights"
   },
   "_est_err_flow_only_m": {
@@ -134,11 +182,23 @@
    },
    "context_only": true,
    "how": "median |optical-flow innovation| per flight (EKF2)"
+  },
+  "drone.turbulence_acc": {
+   "value": 0.06,
+   "from_flights": 22,
+   "single_drone": true,
+   "how": "grid fit of the sim's first hover to 22 flow-only Vicon hovers (median EKF wander 2.3 cm, true drift 5.6 cm); sim gives 2.0 / 5.7 cm"
+  },
+  "odom.vel_noise": {
+   "value": 0.005,
+   "from_flights": 22,
+   "single_drone": true,
+   "how": "same grid fit; replaces the value tuned on the 3-4 Dec lab landings"
   }
  },
  "holdout": [
   {
-   "param": "odom.scale_mean",
+   "param": "odom.scale (all axes)",
    "n_train": 10,
    "n_test": 9,
    "train_mean": 0.0137,
@@ -158,16 +218,18 @@
   {
    "param": "flight.speed (17 Dec -> 18 Dec)",
    "n_train": 25,
-   "n_test": 48,
+   "n_test": 45,
    "train_mean": 0.2291,
-   "test_mean": 0.2249,
-   "z": -0.74,
+   "test_mean": 0.2242,
+   "z": -0.85,
    "status": "holds"
   }
  ],
  "notes": [
+  "Flow scale differs by axis on this drone: forward -0.002, sideways +0.054. The sim now draws a separate sideways scale for each drone.",
+  "Flow scale error follows SENS_FLOW_SCALE: +0.015 per 0.01 step, zero error at 0.886. Calibrate this per drone; the fitted spread assumes it is set near 0.90.",
   "Heading drift is not measurable in these 33 s flights (spread left after placement: 0.0 deg). odom.gyro_bias_sigma_dps keeps its prior value.",
   "Heading error has a steady bias of +2.8 deg. It may be the start box tape, the Vicon object axis, or how the drone is placed; it is kept inside the placement error.",
-  "Flow scale differs by axis: forward -0.002, sideways +0.054. The sim uses one scale for both axes, so it averages them."
+  "Hover noise refit: turbulence 0.06 m/s^2 (was 0.12, an assumption) and flow velocity noise 0.005 m/s (was 0.02). The old values made the sim hover drift about twice the real 5-6 cm."
  ]
 }
