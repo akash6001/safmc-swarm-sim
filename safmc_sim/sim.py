@@ -19,6 +19,8 @@ from .comms import Network
 from .config import Cfg
 from .dynamics import AIR, CRASHED, LANDED, LANDING, TAKEOFF, WAIT, PHASE_NAMES, Swarm
 from .loc import LocContext, make_localiser
+from .loc.base import Published, set_cpu, take_work
+from .compute import ComputeSystem
 from .mapping import Footprint, Knowledge, OCC
 from .planning import GridPlanner
 from .scoring import score, zone_for_count
@@ -60,6 +62,13 @@ class Simulation:
             loc = make_localiser(cfg.loc.method, i, cfg, self.ctx, starts[i])
             ag = Agent(i, self, self.roles[i], loc, self.regions[i])
             self.agents.append(ag)
+        self.compute = None
+        if cfg.compute.enabled:
+            self.compute = ComputeSystem(cfg, N, self.arena)
+            for i, ag in enumerate(self.agents):
+                ag.cpu = self.compute.drones[i]
+                set_cpu(ag.loc, ag.cpu)
+                ag.loc = Published(ag.loc)
         if self.strategy is None:
             self._make_lanes()
         else:
@@ -188,7 +197,8 @@ class Simulation:
         next_err = 0.0
         next_map = 0.0
         next_uwb = 0.0
-        tof_dt = 1.0 / s.tof_hz
+        cs = self.compute
+        tof_dt = 1.0 / (s.tof_hz if cs is None else min(s.tof_hz, cs.tof["max_hz"]))
         cam_dt = 1.0 / s.camera_hz
         dec_dt = 1.0 / s.decision_hz
         com_dt = 1.0 / s.comms_hz
@@ -219,6 +229,9 @@ class Simulation:
                     for k, i in enumerate(act):
                         ag = self.agents[i]
                         odom = sw.odom_pose(i)
+                        if cs is not None:
+                            self._tof_jobs(ag, t, sc["rowmin"][k], sc["med"][k], odom, float(sw.z[i]), do_map)
+                            continue
                         ag.loc.on_odom(t, odom)
                         ag.on_tof(t, sc["rowmin"][k], sc["med"][k], odom, sw.z[i])
                         if do_map:
@@ -235,20 +248,29 @@ class Simulation:
                 for i in np.nonzero(sw.airborne)[0]:
                     meas = self.uwb.measure(self.arena, sw, i, landed_info, self.rng_sens)
                     self.agents[i].loc.on_uwb(t, sw.odom_pose(i), meas, sw.z[i])
+                    if cs is not None:     # small EKF update: run now, charge it to the loc task
+                        self.agents[i].cpu.charge("loc", cs.loc_cost(take_work(self.agents[i].loc)))
             # camera
             if cfg.camera.enabled and t >= next_cam:
                 next_cam += cam_dt
                 act = np.nonzero(sw.airborne & (sw.z > 0.2))[0]
-                for (i, tid, rel, rh) in self.cam.detect(self.arena, sw, act, self.rng_sens):
-                    self.agents[i].on_tag(t, tid, rel, rh)
-                self._coverage_update(act)
+                dets = self.cam.detect(self.arena, sw, act, self.rng_sens)
+                if cs is None:
+                    for (i, tid, rel, rh) in dets:
+                        self.agents[i].on_tag(t, tid, rel, rh)
+                    self._coverage_update(act)
+                else:
+                    self._camera_jobs(t, act, dets)
             # radio
             if t >= next_com:
                 next_com += com_dt
                 self.net.step(t, com_dt, sw)
                 for i in range(N):
                     for m in self.net.receive(i, t):
-                        self.agents[i].on_msg(m, t)
+                        if cs is None:
+                            self.agents[i].on_msg(m, t)
+                        else:
+                            self._msg_job(self.agents[i], m, t)
                 if self.gcs is not None:
                     for m in self.net.receive(self.net.gcs, t):
                         self.gcs.on_msg(m, t)
@@ -256,9 +278,14 @@ class Simulation:
             if t >= next_dec:
                 next_dec += dec_dt
                 for ag in self.agents:
-                    ag.decide(t)
+                    if cs is None:
+                        ag.decide(t)
+                    else:
+                        self._decide_job(ag, t)
                 if self.gcs is not None:
                     self.gcs.tick(t)
+            if cs is not None:
+                cs.advance(t + dt, sw.airborne)     # jobs submitted this step run during the next step
             # metrics
             if t >= next_err:
                 next_err += 1.0
@@ -287,7 +314,118 @@ class Simulation:
             self._record_frame()
         return self.results()
 
+    # ------------------------------------------------------------------ onboard compute jobs
+    def _tof_jobs(self, ag, t, rowmin, med, odom, alt, do_map):
+        cs = self.compute
+        cpu = ag.cpu
+        ag.rowmin = rowmin                          # raw ranges feed the reactive layer directly
+        cpu.charge("tof", cs.us("tof_sensor_frame_us", 8))
+        loc = ag.loc
+
+        def loc_start(ts):
+            loc.inner.on_odom(t, odom)
+            loc.inner.on_scan(t, odom, med, alt)
+            return cs.loc_cost(take_work(loc.inner))
+
+        def loc_done(td):
+            loc.publish()
+            ag.est = loc.estimate(self.swarm.odom_pose(ag.i))
+        cpu.submit("loc", t, loc_start, loc_done)
+        if do_map:
+            pose = ag.est.copy()                    # last published pose at capture time
+
+            def map_start(ts):
+                ag.work.clear()
+                ag.map_update(med, pose)
+                w = ag.work.copy()
+                ag.work.clear()
+                return cs.work_cost(w)
+            cpu.submit("mapping", t, map_start)
+
+    def _camera_jobs(self, t, act, dets):
+        cs = self.compute
+        sw = self.swarm
+        by = {}
+        for d in dets:
+            by.setdefault(d[0], []).append(d[1:])
+        for i in act:
+            ag = self.agents[i]
+            mine = by.get(i, [])
+            cov = self._coverage_points(i)         # footprint seen in this frame (truth, belief)
+
+            def start(ts, n=len(mine), cov=cov):
+                npts = 0 if cov is None else len(cov[1])
+                return cs.apriltag_cost(n) + cs.us("coverage_point_us", npts)
+
+            def done(td, ag=ag, mine=mine, cov=cov):
+                for (tid, rel, rh) in mine:
+                    ag.on_tag(td, tid, rel, rh)
+                if cov is not None:
+                    self.truth_kn.mark_searched(cov[0])
+                    ag.kn.mark_searched(cov[1])
+            ag.cpu.submit("camera", t, start, done)
+
+    def _msg_job(self, ag, m, t):
+        cs = self.compute
+        cpu = ag.cpu
+        cpu.charge("radio", cs.us("radio_frame_us", self.net._nfrag(m.size)))
+
+        def start(ts):
+            pend = take_work(ag.loc.inner)
+            ag.work.clear()
+            ag.on_msg(m, ts)
+            kf = take_work(ag.loc.inner)
+            if kf:
+                cpu.charge("slam", cs.loc_cost(kf))   # foreign keyframe registration
+            ag.loc.inner.work.update(pend)
+            w = ag.work.copy()
+            ag.work.clear()
+            return cs.rx_cost(m.size) + cs.work_cost(w)
+        cpu.submit("comms", t, start)
+
+    def _decide_job(self, ag, t):
+        cs = self.compute
+
+        ph0 = [None]
+
+        def start(ts):
+            ph0[0] = int(self.swarm.phase[ag.i])
+            ag.work.clear()
+            ag.defer_sp = True
+            ag.sp_pending = None
+            try:
+                ag.decide(ts)
+            finally:
+                ag.defer_sp = False
+            w = ag.work.copy()
+            ag.work.clear()
+            return cs.work_cost(w)
+
+        def done(td):
+            ph = int(self.swarm.phase[ag.i])
+            landing_cmd = ph == LANDING and ph0[0] != LANDING     # decide commanded a landing
+            if ag.sp_pending is not None and ph in (AIR, TAKEOFF, LANDING) and not landing_cmd:
+                self.swarm.set_setpoint_L(ag.i, *ag.sp_pending)
+            ag.sp_pending = None
+        ag.cpu.submit("decide", t, start, done)
+
     # ------------------------------------------------------------------ metrics
+    def _coverage_points(self, i):
+        """World cells the camera footprint covers this frame: (truth, belief), or None."""
+        sw = self.swarm
+        if sw.phase[i] != AIR:
+            return None
+        sp = float(np.linalg.norm(sw.v[i]))
+        P = self.footprint.points(sp)
+        if len(P) == 0:
+            return None
+        Wt = sw.p[i] + G.rotate(P, sw.yaw[i])
+        vis = _visible(Wt, sw.p[i], self.truth_occ, 0.1, -0.5, -0.5)
+        ag = self.agents[i]
+        We = ag.est[:2] + G.rotate(P, ag.est[2])
+        vis_b = _visible(We, ag.est[:2], ag.occ.L > 0.5, ag.occ.res, ag.occ.ox, ag.occ.oy)
+        return Wt[vis], We[vis_b]
+
     def _coverage_update(self, act):
         """Truth coverage (true poses, true walls) and each drone's own belief."""
         sw = self.swarm
@@ -404,6 +542,8 @@ class Simulation:
             out["slam_seq_accept"] = round(sum(s["seq_ok"] for s in nst) / max(sum(s["seq_try"] for s in nst), 1), 3)
             out["slam_loop_accept"] = round(sum(s["loop_ok"] for s in nst) / max(sum(s["loop_try"] for s in nst), 1), 3)
             out["slam_graph_full_frac"] = round(np.mean([ag.loc.full for ag in self.agents if hasattr(ag.loc, "full")]), 3)
+        if self.compute is not None:
+            out.update(self.compute.summary())
         return out
 
 
