@@ -271,7 +271,9 @@ DEFAULTS: dict[str, Any] = {
         "takeoff_spread_s": 6.0,   # group spread must be <= 10 s [booklet]
     },
     "strategy": {
-        "name": "hybrid",          # hybrid | frontier | sweep | wallfollow
+        "name": "hybrid",          # built-in: hybrid | frontier | sweep | wallfollow; or a folder in strategies/
+        "path": None,              # explicit path to a strategy.py (overrides the strategies/<name>/ lookup)
+        "params": {},              # free-form parameters for a plug-in strategy (its PARAMS give the defaults)
         "n_explorers": 8,          # hybrid: drones sent to the Unknown Search Area
         "explorer_group": 1,
         "explorers_can_land": True,
@@ -364,9 +366,15 @@ def _unwrap(d):
     return d
 
 
+FREEFORM = {"strategy.params"}   # dicts whose keys are not checked (plug-in strategy parameters)
+
+
 def deep_merge(base: dict, upd: dict, path: str = "") -> dict:
     for k, v in upd.items():
         p = f"{path}.{k}" if path else k
+        if path in FREEFORM:
+            base[k] = copy.deepcopy(v)
+            continue
         if k not in base:
             raise KeyError(f"unknown config key '{p}'")
         if isinstance(base[k], dict) and isinstance(v, dict):
@@ -396,11 +404,13 @@ def parse_value(s: str):
 def set_dotted(cfg: dict, key: str, value):
     parts = key.split(".")
     d = cfg
-    for p in parts[:-1]:
+    for n, p in enumerate(parts[:-1]):
+        if ".".join(parts[:n]) in FREEFORM and p not in d:
+            d[p] = {}
         if p not in d or not isinstance(d[p], dict):
             raise KeyError(f"unknown config key '{key}'")
         d = d[p]
-    if parts[-1] not in d:
+    if parts[-1] not in d and ".".join(parts[:-1]) not in FREEFORM:
         raise KeyError(f"unknown config key '{key}'")
     d[parts[-1]] = value
 
@@ -444,8 +454,32 @@ def read_px4_params(path: str) -> dict:
 
 
 def make_config(files: list[str] | None = None, overrides: dict | None = None,
-                sets: list[str] | None = None) -> Cfg:
-    cfg = copy.deepcopy(DEFAULTS)
+                sets: list[str] | None = None, strategy_defaults: bool = True) -> Cfg:
+    """DEFAULTS <- the strategy file's CONFIG <- config files <- overrides <- sets."""
+    cfg = _build(copy.deepcopy(DEFAULTS), files, overrides, sets)
+    if strategy_defaults:
+        from .strategy_api import resolve_path, strategy_config
+        sc = strategy_config(resolve_path(_wrap(cfg)))
+        if sc:
+            base = copy.deepcopy(DEFAULTS)
+            for k, v in sc.items():
+                if "." in k:
+                    set_dotted(base, k, copy.deepcopy(v))
+                else:
+                    deep_merge(base, {k: v})
+            cfg = _build(base, files, overrides, sets)
+    pf = cfg["px4"].get("params_file")
+    if pf and os.path.exists(pf):
+        params = read_px4_params(pf)
+        for k in list(cfg["px4"].keys()):
+            if k in params:
+                cfg["px4"][k] = params[k]
+    if cfg.get("arena_seed") is None:
+        cfg["arena_seed"] = cfg["seed"]
+    return _wrap(cfg)
+
+
+def _build(cfg, files, overrides, sets):
     for f in files or []:
         deep_merge(cfg, load_file(f))
     if overrides:
@@ -457,15 +491,7 @@ def make_config(files: list[str] | None = None, overrides: dict | None = None,
     for s in sets or []:
         k, v = s.split("=", 1)
         set_dotted(cfg, k.strip(), parse_value(v))
-    pf = cfg["px4"].get("params_file")
-    if pf and os.path.exists(pf):
-        params = read_px4_params(pf)
-        for k in list(cfg["px4"].keys()):
-            if k in params:
-                cfg["px4"][k] = params[k]
-    if cfg.get("arena_seed") is None:
-        cfg["arena_seed"] = cfg["seed"]
-    return _wrap(cfg)
+    return cfg
 
 
 def to_plain(cfg) -> dict:

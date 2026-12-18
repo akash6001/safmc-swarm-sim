@@ -1,0 +1,58 @@
+"""Validation program: sanity checks, flight log tools, fit and replay (on the repo data)."""
+import os
+
+import numpy as np
+import pytest
+
+from safmc_sim.validation import checks as C
+
+DATA = os.path.join(os.path.dirname(os.path.dirname(__file__)), "validation", "data")
+has_data = os.path.exists(os.path.join(DATA, "l1_flights.csv"))
+
+
+def test_booklet_examples_pass():
+    assert all(c["status"] == "pass" for c in C.booklet_examples())
+
+
+def test_takeoff_groups():
+    g = C._takeoff_groups([0, 2, 6, 30, 33])
+    assert len(g) == 2 and max(g[0]) - min(g[0]) == 6
+
+
+def test_assumptions_listed():
+    from safmc_sim.validation.runner import _seeds_needed, assumptions
+    keys = [k for k, _ in assumptions()]
+    assert "drone.hover_endurance_s" in keys
+    assert _seeds_needed(3.0, 1.0) > _seeds_needed(3.0, 2.0) > 0
+
+
+def test_segment_flights_synthetic():
+    from safmc_sim.validation.flightlog import segment_flights
+    t = np.arange(0, 60, 0.01)
+    z = np.where((t > 10) & (t < 45), 0.5, 0.02)
+    x = np.clip((t - 18) * 0.25, 0, 4.0)
+    tr = dict(t=t + 1.8e9, x=x, y=np.zeros_like(t), z=z, yaw=np.zeros_like(t), session=np.array(["s"] * len(t)))
+    fl = segment_flights(tr, "safmc_drone2")
+    assert len(fl) == 1 and fl[0]["kind"] == "go_to"
+    assert abs(fl[0]["fwd"] - 4.0) < 0.05 and abs(fl[0]["air_s"] - 35) < 1
+
+
+@pytest.mark.skipif(not has_data, reason="no flight data")
+def test_fit_flags_single_drone_and_holds_out():
+    from safmc_sim.validation import fit as F
+    r = F.fit(DATA)
+    assert r["n_flight_controllers"] == 1
+    assert all(v["single_drone"] for k, v in r["params"].items() if not k.startswith("_"))
+    ov = F.overrides(r)
+    assert 0.0 < ov["odom.scale_mean"] < 0.06 and ov["odom.scale_sigma"] > F.fit(DATA, 1.0)["params"]["odom.scale_sigma"]["value"]
+    assert all(h["status"] in ("holds", "shifts", "not enough flights") for h in r["holdout"])
+
+
+@pytest.mark.skipif(not has_data, reason="no flight data")
+def test_replay_one_flight_lands_near_cross():
+    from safmc_sim.config import make_config
+    from safmc_sim.validation import l1_replay as R
+    from safmc_sim.validation.flightlog import CROSSES
+    cfg = make_config()
+    r = R.fly_goto(cfg, R.vicon_room(cfg, DATA), "mcl", CROSSES["T1"], seed=3)
+    assert r["landed"] and r["err_m"] < 0.8

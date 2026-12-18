@@ -7,6 +7,16 @@
   python -m safmc_sim calibrate [--method nanoslam] [--n 20]
   python -m safmc_sim arena     --seed 3 --png arena.png
   python -m safmc_sim show-config
+
+Workflow (see README "Simulation workflow")
+  python -m safmc_sim strategy list | check NAME | new NAME [--spec spec.md] [--ai] [--force]
+  python -m safmc_sim record   --strategy NAME --swarm configs/swarm/default.yaml [--seeds 0-19] [--tag t]
+  python -m safmc_sim results  [-n 20]
+  python -m safmc_sim metrics  latest
+  python -m safmc_sim compare  latest~1 latest
+  python -m safmc_sim review   latest [--baseline latest~1] [--write-up FILE | --ai]
+  python -m safmc_sim validate [--quick] [--tag t]
+  python -m safmc_sim flights  build --vicon DIR --ulog DIR [--out validation/data]
 """
 from __future__ import annotations
 
@@ -76,7 +86,50 @@ def main(argv=None):
     p.add_argument("--png", default="arena.png")
     p = sub.add_parser("show-config")
     common(p)
+    # ---- workflow commands
+    p = sub.add_parser("strategy", help="list, check or start strategies")
+    p.add_argument("action", choices=["list", "check", "new"])
+    p.add_argument("name", nargs="?")
+    p.add_argument("--spec", help="spec file (Markdown) for `new`")
+    p.add_argument("--ai", action="store_true", help="write strategy.py with the Claude API (needs a key)")
+    p.add_argument("--retries", type=int, default=2, help="with --ai: fix attempts after a failed check")
+    p.add_argument("--force", action="store_true")
+    p = sub.add_parser("record", help="run a strategy under a swarm config and record dated results")
+    p.add_argument("--strategy", default=None)
+    p.add_argument("--swarm", default=None, help="swarm config YAML (default: configs/swarm/default.yaml)")
+    p.add_argument("--seeds", default=None)
+    p.add_argument("--workers", type=int, default=None)
+    p.add_argument("--record", dest="level", choices=["summary", "light", "full"], default=None)
+    p.add_argument("--tag", default="")
+    p.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    p.add_argument("--fast", action="store_true", default=None)
+    p = sub.add_parser("results", help="list recorded result folders, newest first")
+    p.add_argument("-n", type=int, default=20)
+    p = sub.add_parser("metrics", help="print the fixed metric table of a results folder")
+    p.add_argument("folder", nargs="?", default="latest")
+    p = sub.add_parser("compare", help="paired comparison of two results folders (B minus A)")
+    p.add_argument("a")
+    p.add_argument("b")
+    p = sub.add_parser("review", help="metric tables, flags and written review of a results folder")
+    p.add_argument("folder", nargs="?", default="latest")
+    p.add_argument("--baseline", default=None)
+    p.add_argument("--write-up", default=None, metavar="FILE",
+                   help="attach a written review (the five fixed sections), e.g. from the review-run skill")
+    p.add_argument("--ai", action="store_true", help="write the review with the Claude API (needs a key)")
+    p = sub.add_parser("validate", help="run the validation program and write a dated report")
+    p.add_argument("--quick", action="store_true")
+    p.add_argument("--tag", default="")
+    p.add_argument("--workers", type=int, default=None)
+    p.add_argument("--config", action="append", default=[])
+    p.add_argument("--no-refit", action="store_true", help="do not rewrite configs/fitted/l1.yaml")
+    p = sub.add_parser("flights", help="rebuild validation/data from raw Vicon and PX4 logs")
+    p.add_argument("action", choices=["build"])
+    p.add_argument("--vicon", required=True)
+    p.add_argument("--ulog", required=True)
+    p.add_argument("--out", default=None)
     a = ap.parse_args(argv)
+    if a.cmd in ("strategy", "record", "results", "metrics", "compare", "review", "validate", "flights"):
+        return _workflow(a)
 
     ov = _overrides(a.set)
     if getattr(a, "fast", False):
@@ -132,6 +185,117 @@ def main(argv=None):
         best, summ, hist = E.optimise(a.config, ov, space, a.budget, a.seeds0, a.workers, objective=a.objective, out_csv=a.out)
         print("best configuration:", json.dumps({k: best[k] for k in space}))
         print(json.dumps(summ, indent=1))
+        return 0
+    return 1
+
+
+def _workflow(a):
+    import os
+    from . import workflow as W
+    if a.cmd == "strategy":
+        from . import strategy_api as SA
+        if a.action == "list":
+            for d in sorted(SA.STRATEGIES_DIR.iterdir()):
+                f = d / "strategy.py"
+                if d.name.startswith((".", "_")) or not f.exists():
+                    continue
+                try:
+                    desc = SA.strategy_class(f).description
+                except Exception as e:  # noqa: BLE001
+                    desc = f"(cannot load: {type(e).__name__})"
+                print(f"{d.name:24s} {desc}")
+            print("built-in:", ", ".join(SA.BUILTIN))
+            return 0
+        if not a.name:
+            print("give a strategy name")
+            return 2
+        if a.action == "check":
+            from .writer import check
+            ok, msg = check(a.name)
+            print(("OK: " if ok else "FAILED: ") + msg)
+            return 0 if ok else 1
+        spec = open(a.spec).read() if a.spec else None
+        if not a.ai:
+            from .writer import scaffold
+            try:
+                d = scaffold(a.name, spec, force=a.force)
+            except (FileExistsError, ValueError) as e:
+                print(f"error: {e}")
+                return 1
+            print(f"created {d}/ (spec.md, strategy.py from the template).\n"
+                  f"Next: write strategy.py (in Claude Code: /write-strategy {a.name}), "
+                  f"then `python -m safmc_sim strategy check {a.name}`.")
+            return 0
+        if spec is None:
+            print("--spec FILE is required with --ai")
+            return 2
+        from .ai import AIError
+        from .writer import generate
+        try:
+            d, ok, msg = generate(a.name, spec, retries=a.retries, force=a.force)
+        except (AIError, FileExistsError, ValueError) as e:
+            print(f"error: {e}")
+            return 1
+        print(f"{'wrote' if ok else 'wrote (still failing checks)'} {d / 'strategy.py'}. Read it before trusting results.")
+        return 0 if ok else 1
+    if a.cmd == "record":
+        sw = a.swarm or os.path.join(W.REPO_ROOT, "configs", "swarm", "default.yaml")
+        folder = W.record(strategy=a.strategy, swarm=sw, seeds=a.seeds, workers=a.workers, level=a.level, tag=a.tag,
+                          sets=_overrides(a.set), fast=a.fast, argv=sys.argv)
+        print(f"results: {folder}")
+        return 0
+    if a.cmd == "results":
+        import json as _json
+        for path, man in W.list_results(n=a.n):
+            sc = ""
+            mp = os.path.join(path, "metrics.json")
+            if os.path.exists(mp):
+                d = _json.load(open(mp))["metrics"].get("score", {})
+                sc = f"{d.get('mean', 0):.1f}" if d.get("n") else ""
+            rv = "reviewed" if os.path.exists(os.path.join(path, "review.md")) else ""
+            print(f"{os.path.relpath(path, W.RESULTS_DIR):55s} score {sc:>5s}  seeds {man.get('seeds', '')}  {rv}")
+        return 0
+    from . import metrics as M
+    if a.cmd == "metrics":
+        f = W.resolve_results(a.folder)
+        print(f)
+        print(M.metrics_table(M.compute_metrics(f)))
+        return 0
+    if a.cmd == "compare":
+        fa, fb = W.resolve_results(a.a), W.resolve_results(a.b)
+        c = M.compare(fa, fb)
+        print(f"A: {fa}\nB: {fb}\npaired on {len(c['shared_seeds'])} shared seeds")
+        print(M.compare_table(c))
+        return 0
+    if a.cmd == "review":
+        from .review import review
+        f = W.resolve_results(a.folder)
+        base = W.resolve_results(a.baseline) if a.baseline else None
+        wu = None
+        if a.write_up:
+            wp = a.write_up if os.path.exists(a.write_up) else os.path.join(f, a.write_up)
+            wu = open(wp).read()
+        try:
+            path, out = review(f, baseline=base, use_ai=a.ai, write_up=wu)
+        except ValueError as e:
+            print(f"error: {e}")
+            return 1
+        print(open(path).read())
+        print(f"written to {path}")
+        if not out.get("qualitative"):
+            print(f"No written review yet. Context for the writer: {os.path.join(f, 'review_context.md')}")
+        return 0
+    if a.cmd == "validate":
+        from .validation.runner import validate
+        d, rep = validate(quick=a.quick, tag=a.tag, workers=a.workers, files=a.config or None, refit=not a.no_refit)
+        print(open(os.path.join(d, "report.md")).read())
+        print(f"written to {d}")
+        return 0
+    if a.cmd == "flights":
+        from .validation.flightlog import build
+        out = a.out or os.path.join(W.REPO_ROOT, "validation", "data")
+        build(a.vicon, a.ulog, out)
+        print(f"wrote {out}")
         return 0
     return 1
 

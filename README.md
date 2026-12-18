@@ -23,6 +23,8 @@ python -m safmc_sim arena --seed 4 --png arena.png             # preview a rando
 python -m safmc_sim show-config                                # every parameter and its default
 python -m pytest tests/                                        # unit + smoke tests
 ```
+For the strategy → record → review workflow and the validation program, see
+[Simulation workflow](#simulation-workflow) and [Validation](#validation-python--m-safmc_sim-validate---quick).
 Any parameter can be overridden with `--set key=value` (e.g. `--set loc.method=amcl
 --set comms.protocol=espnow_mesh`) or a JSON/YAML file with `--config`. Unknown keys
 raise an error. Example configs are in `configs/`. Every default in
@@ -180,6 +182,123 @@ own map). Teammates' changes are merged as a grow-only set union [urex 5.6].
 
 ---------------------------------------------------------------------------------------
 
+## Simulation workflow
+
+**Words.** What you are designing is a *strategy*. Each drone runs it as a small *state
+machine* (states like TRANSIT, SEARCH_ZONE, JOIN, LAND), so "state machine" is the right word
+for the per-drone logic. The whole setup you test, meaning strategy + localisation method
+(e.g. NanoSLAM mapping + ICP localisation) + comms protocol + swarm size, is a
+*configuration*. The strategy lives in `strategies/<name>/`; everything else lives in a swarm
+config file.
+
+```
+# 1. describe the state machine in Markdown, then write and check the strategy
+python -m safmc_sim strategy new shared_zones --spec my_ideas/shared_zones.md   # scaffold from the template
+#    write strategies/shared_zones/strategy.py (by hand, or /write-strategy in Claude Code)
+python -m safmc_sim strategy check shared_zones          # static check + 90 s smoke mission
+python -m safmc_sim strategy list
+
+# 2. pick or write a swarm config (configs/swarm/*.yaml)
+# 3. record: every seed's ToF hits, packets (incl. losses), loc error, events, score
+python -m safmc_sim record --strategy shared_zones --swarm configs/swarm/nanoslam_icp.yaml --seeds 0-19
+python -m safmc_sim results                              # dated folders, newest first
+
+# 4. review any time: fixed metric table + flags (+ paired comparison with a baseline),
+#    then the written review (/review-run in Claude Code)
+python -m safmc_sim review latest --baseline latest~1
+python -m safmc_sim compare latest~1 latest             # B minus A, 95 % CIs, Wilcoxon p
+python -m safmc_sim metrics latest
+```
+
+1. **Strategy.** `strategies/<name>/spec.md` is your description; `strategy.py` implements
+   the hooks in `safmc_sim/strategy_api.py` (setup, roles, search, may_land, on_detect,
+   on_message ...). Strategies only see what a drone would know (its estimated pose, its
+   map, received beacons). `strategy new` copies the template and your spec; `strategy check`
+   runs the static check (no simulator truth, allowed imports only) and a short smoke
+   mission. Read a new strategy before trusting its results.
+2. **Swarm config.** YAML with any section of `config.py` plus `name`, `description` and
+   `run` (seeds, record level, workers). Examples: `default.yaml` (20 drones),
+   `nanoslam_icp.yaml` (NanoSLAM mapping + ICP to the shared map), `quick.yaml` (smoke run),
+   and `configs/fitted/l1.yaml` (drone error models fitted from the real flights; add it with
+   `--set` or stack it in your swarm file).
+3. **Records.** `results/<date>/<time>_<strategy>__<swarm>[_tag]/` holds the manifest (git
+   commit, strategy hash, command line), copies of the strategy and swarm file, the resolved
+   config, `runs.csv`, `metrics.json` and one folder per seed: `events.jsonl`,
+   `trajectory.npz` (true and estimated poses, state names, battery), `packets.csv.gz`
+   (every radio transmission: receivers reached and lost, queue drops), `loc_err.csv`,
+   `tof.npz` (with `--record full`) and `replay.html`.
+4. **Review.** `review.md` / `review.json` in the same folder. The quantitative part is
+   always the same 36 metrics (`safmc_sim/metrics.py`, `METRICS_VERSION`), so reviews can be
+   compared. The qualitative part is rule-based flags plus a written review with five fixed
+   sections: what happened, where points were lost, failure modes, what to try next, how
+   sure this is. `review` also writes `review_context.md` (the writing rules and all the run
+   data); a write-up is attached with `--write-up FILE`, which checks the five headings. A
+   written review survives re-running `review` (for example with another baseline).
+
+**Using Claude Code (no API key).** The repo ships two project skills in `.claude/skills/`.
+Open the repo in Claude Code and they load by themselves:
+
+| skill | what it does |
+|---|---|
+| `/write-strategy` | turns your state-machine description into `strategies/<name>/`, runs `strategy check` until it passes, then a quick recorded run |
+| `/review-run` | runs `review` on a results folder (optionally against a baseline), reads `review_context.md` and the run files, writes `qualitative.md` in the five sections and attaches it |
+
+Examples: "/write-strategy two explorers map the unknown area while the rest wait at the
+door, then ..." or "/review-run latest against latest~1". The skills only call the CLI, so
+results are the same whoever runs them.
+
+**Optional: the Claude API.** `strategy new NAME --spec f.md --ai` and `review --ai` do the
+same jobs through the API, for scripts and batch runs. They need `pip install anthropic` and
+`ant auth login` (or `ANTHROPIC_API_KEY`); the model defaults to `claude-sonnet-5-5`
+(`SAFMC_AI_MODEL`, `SAFMC_AI_EFFORT` to change). Nothing else needs it.
+
+**How many seeds.** A configuration's score varies a lot from arena to arena. Compare
+configurations with `compare` on the same seeds (paired) and use 20 or more; the validation
+report estimates how many seeds a 1-point difference needs.
+
+## Validation (`python -m safmc_sim validate [--quick]`)
+
+Writes `results/validation/<date>_<time>/report.md` (+ `report.json`, `replay.csv`):
+
+1. **Simulator checks.** The booklet's two worked scoring examples (22 and 18); full missions
+   with a probe that fails the run if any drone passes through a wall, flies above 1.4 m or
+   keeps flying on an empty battery, if the run exceeds 10 min, if take-offs form more than 2
+   groups or a group spans more than 10 s, or if the score leaves [0, max]; the same seed run
+   twice must give the same result.
+2. **Lab rectangle (drone 8, 3-4 Dec logbook).** PX4 and NanoSLAM landing errors and ICP
+   acceptance rates must fall in the logbook's ranges.
+3. **Drone model from the L-1 Vicon flights (17-18 Dec).** Flow scale, heading error and
+   placement are fitted per flight controller at the final hover (`validation/fit.py`) and
+   written to `configs/fitted/l1.yaml`. Each simulated drone draws its own values from these
+   distributions at spawn, so the sim models a fleet, not one airframe. All logs so far come
+   from **one** flight controller, so every spread is widened by √2 and flagged "single
+   drone" in the report until a second drone's logs are added. Hold-out checks: fit on block
+   1, test on block 3a; fit on 17 Dec, test on 18 Dec.
+4. **Flight replay.** Each real test block (flow only, wall heading, MCL and AMCL on the
+   accurate and SLAM maps, ICP/NDT) is flown in a copy of the Vicon room with the matching sim
+   method; the sim's median landing error must be within max(8 cm, 40 %) of Vicon's.
+5. **Statistics.** Score spread over seeds and the seeds needed for a 1- or 2-point paired
+   comparison.
+6. **Unmeasured assumptions.** Every config value still tagged [assume].
+
+### Flight data (`validation/data/`)
+
+Built from the raw Vicon folders and PX4 logs with
+`python -m safmc_sim flights build --vicon DIR --ulog DIR` (needs `pip install pyulog pandas`):
+
+| file | what |
+|---|---|
+| `l1_flights.csv` | every Vicon flight: kind (go_to / hover / carry), block, method, target cross, landing error, PX4 log, flight controller, PX4 estimate and setpoint in the takeoff frame |
+| `l1_logs.csv` | every PX4 log: hardware id, board, firmware, calibration ids, flow scale, EV settings, innovations, range noise |
+| `l1_drone_ids.csv` | log ↔ Vicon session/subject ↔ hardware UUID ↔ flight controller, with any label/hardware mismatch |
+| `l1_blocks.csv` | time windows of each test block and the sim method that stands for it |
+| `l1_tracks.npz` | 5 Hz Vicon and PX4 tracks per matched flight (takeoff frame: fwd, right, alt) |
+| `l1_fit.json` | the fitted model and hold-out results |
+| `viconroom.json` | the room's measured walls (from urex-nanoslam) |
+
+Drones are identified by the flight controller's hardware UUID in each log (`sys_uuid`),
+not by labels. Vicon times are Singapore time; PX4 log names run about 35.6 s ahead of Vicon.
+
 ## Calibration against the lab (`python -m safmc_sim calibrate`)
 
 The logbook's autonomous rectangle (4 x 2.5 m, 0.5 m altitude, 0.3 m/s, 3 s corner
@@ -205,8 +324,8 @@ about 10 cm with an exact prior map.
 | `drone.radius` | 0.13 m | collisions, landing clearance, reporting-zone fit |
 | `camera.pitch_deg` | 40° | the search footprint; it is narrow for top-facing tags |
 | `arena.marker.*` | 20 cm tag on top of a 30 cm box | **you design these markers**: side tags are seen from much further away |
-| `drone.placement_yaw_sigma_deg` | 2° | a 2° heading error is 0.5 m at 15 m; a placement jig helps |
-| `odom.scale_mean` | +2 % | flow scale calibration (SENS_FLOW_SCALE) |
+| `drone.placement_yaw_sigma_deg` | 2° (fitted: 3.9°, fleet 4.8°) | a 2° heading error is 0.5 m at 15 m; a placement jig helps |
+| `odom.scale_mean` | +2 % (fitted: +2.2 %) | flow scale calibration (SENS_FLOW_SCALE); the L-1 flights show ~0 % forward, +5 % sideways |
 | `comms.wall_loss_db`, `ext_busy_frac`, `interference_dbm` | 4 dB, 10 %, −95 dBm | venue walls and 2.4 GHz congestion are unknown |
 | `arena.perimeter_mode`, `pillar_gap_min` | as drawn, 1 m | booklet ambiguities |
 | `arena.floor_poor_texture_frac` | 0 | venue floor and lighting (optical flow) |
@@ -227,8 +346,14 @@ about 10 cm with an exact prior map.
 ```
 safmc_sim/  config.py arena.py dynamics.py sensors.py mapping.py planning.py comms.py
             agent.py sim.py scoring.py replay.py experiment.py calibrate.py __main__.py
+            strategy_api.py workflow.py recorder.py metrics.py stats.py review.py writer.py ai.py
             loc/ base.py icp.py pgo.py nanoslam.py mcl.py others.py manhattan.py
-configs/    example overrides (fast, submaps + heading snap, UWB anchors, PX4 params)
+            validation/ flightlog.py fit.py l1_replay.py checks.py runner.py
+strategies/ one folder per strategy: spec.md + strategy.py (+ generation.json if written with --ai)
+.claude/skills/  Claude Code skills: write-strategy, review-run
+configs/    example overrides; swarm/ swarm configs; fitted/ models fitted from flight data
+validation/data/  processed L-1 flight data (see Flight data)
+results/    dated run records and validation reports (not committed)
 experiments/compare_localisation.py
 tests/      scoring (booklet examples), components (arena rules, ICP, PGO, camera range), smoke (every option)
 ```
