@@ -17,6 +17,7 @@ Workflow (see README "Simulation workflow")
   python -m safmc_sim review   latest [--baseline latest~1] [--write-up FILE | --ai]
   python -m safmc_sim validate [--quick] [--tag t]
   python -m safmc_sim flights  build --vicon DIR --ulog DIR [--out validation/data]
+  python -m safmc_sim flights  battery --ulog DIR      (hover endurance from PX4 battery logs)
 """
 from __future__ import annotations
 
@@ -123,8 +124,8 @@ def main(argv=None):
     p.add_argument("--config", action="append", default=[])
     p.add_argument("--no-refit", action="store_true", help="do not rewrite configs/fitted/l1.yaml")
     p = sub.add_parser("flights", help="rebuild validation/data from raw Vicon and PX4 logs")
-    p.add_argument("action", choices=["build"])
-    p.add_argument("--vicon", required=True)
+    p.add_argument("action", choices=["build", "battery"])
+    p.add_argument("--vicon", default=None, help="Vicon folder (build only)")
     p.add_argument("--ulog", required=True)
     p.add_argument("--out", default=None)
     a = ap.parse_args(argv)
@@ -291,7 +292,13 @@ def _workflow(a):
         print(open(os.path.join(d, "report.md")).read())
         print(f"written to {d}")
         return 0
+    if a.cmd == "flights" and a.action == "battery":
+        from .validation import battery as B
+        print(B.report(B.fit(B.packs(a.ulog))))
+        return 0
     if a.cmd == "flights":
+        if not a.vicon:
+            ap.error("flights build needs --vicon")
         from .validation.flightlog import build
         out = a.out or os.path.join(W.REPO_ROOT, "validation", "data")
         build(a.vicon, a.ulog, out)
