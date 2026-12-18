@@ -1,0 +1,4 @@
+# Extra Python packages for the PX4 SITL mode only (python -m safmc_sim.px4sitl).
+# The PX4 build itself needs PX4's own Tools/setup/requirements.txt.
+pymavlink>=2.4.40
+pyulog>=1.0   # optional: only to re-extract the param overlay from a flight log
