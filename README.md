@@ -136,7 +136,9 @@ The latest full report is kept in [validation/reports/](validation/reports/).
 
 The flight data in `validation/data/` is rebuilt from the raw Vicon folders and PX4 logs with
 `python -m safmc_sim flights build --vicon DIR --ulog DIR` (needs `pyulog` and `pandas`). Drones
-are identified by the flight controller's hardware ID in each log, not by labels.
+are identified by the flight controller's hardware ID in each log and the Vicon body name, not
+by labels. `python -m safmc_sim flights battery --ulog DIR` estimates hover endurance from the
+same PX4 logs.
 
 ## Repository layout
 
@@ -162,20 +164,35 @@ tests/                scoring, components, smoke, workflow, validation
 
 ## Known gaps
 
-- **Measure these first.** Hover endurance (480 s is assumed and sets how long the swarm can
-  search), the camera pitch, the marker design, the venue's radio walls and congestion, and the
-  floor texture. The validation report lists every value still marked [assume].
-- **One drone.** All fitted flights are drone 6. Drone 8 shows no extra sideways flow error on
-  its 15 Dec rectangle, so the per-axis split may be drone 6's own. Calibrate `SENS_FLOW_SCALE`
-  on each drone: the error crosses zero near 0.886.
+- **Still to measure.** The camera pitch and the marker design (both still being decided), the
+  venue's radio walls and 2.4 GHz congestion, and the floor texture for optical flow. The
+  validation report lists every value still marked [assume]. Hover endurance is now measured
+  from the PX4 battery logs: a drone reaches PX4's critical level after about 562 s, so most
+  drones land shortly before the 10-minute limit (see docs/model.md, "Hover endurance").
+- **Mostly one drone.** Drone 6 (Vicon body `safmc_drone2`) flew every fitted flight. Drone 8
+  (`safmc_drone1`) has only three Vicon flights, and all three are held out for testing. Its
+  15 Dec rectangle shows no extra sideways flow error, so the per-axis split may be drone 6's
+  own. Calibrate `SENS_FLOW_SCALE` on each drone: the error crosses zero near 0.886.
 - **Not modelled yet.** Bursty radio loss (Todo W-3), the S-1 failsafe as a lost drone, runaways
-  from scan matching against a distorted SLAM map, and NDT (`icp_map` stands in). There is no
-  PX4 SITL link.
+  from scan matching against a distorted SLAM map, and NDT (`icp_map` stands in).
 - **Known differences from the real flights.** The sim accepts sequential ICP matches more often
   than the lab rectangle did (73 % against 55-65 %). The lab had people and furniture, which the
   arena will not, so the arena may sit closer to the sim. Drone 8's 15 Dec rectangle drifted
   0.98 m over 166 s of flow-only flight, where the sim drifts 0.06-0.39 m, so long flow-only legs
   are optimistic. Sideways go-to flights land worse in the sim than in reality (0.26 m against
   0.12-0.14 m, 3 real flights per block). See the latest report.
-- **Simplifications.** Flight is planar at one altitude band. The radio MAC is analytical, not a
-  packet-level 802.11 model. Markers always decode once the pixel and blur limits are met.
+- **Simplifications.** Flight is planar at one height, which matches the plan to fly every drone
+  at the same height to avoid each other's downwash. The ToF ring stays level, while the real
+  drones tilt up to about 2.7° (99 % of the time). Markers always decode once the pixel and blur
+  limits are met.
+
+## In progress on other branches
+
+Each of these is being built separately and will come in as its own pull request:
+
+- **`radio-per-packet`:** radio loss simulated packet by packet instead of from averages.
+- **`compute-budget`:** the ESP32's compute budget for everything a strategy runs on the drone
+  (SLAM, localisation, frontier tracking, AprilTag detection, radio).
+- **`tof-tilt`:** drone tilt applied to the ToF ring, using the attitude seen in the PX4 logs.
+- **`px4-sitl`:** a link to PX4 running as software in the loop, for a few drones in real time,
+  to test failsafes such as S-1 with PX4's own code.

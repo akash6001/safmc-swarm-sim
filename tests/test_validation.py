@@ -22,7 +22,7 @@ def test_takeoff_groups():
 def test_assumptions_listed():
     from safmc_sim.validation.runner import _seeds_needed, assumptions
     keys = [k for k, _ in assumptions()]
-    assert "drone.hover_endurance_s" in keys
+    assert "drone.radius" in keys and "drone.hover_endurance_s" not in keys
     assert _seeds_needed(3.0, 1.0) > _seeds_needed(3.0, 2.0) > 0
 
 
@@ -69,3 +69,20 @@ def test_holdout_flights_kept_out_and_rectangle_read():
     r = H.real_rectangle(DATA)
     assert r["n_stops"] == 4 and 0.8 < r["closure_m"] < 1.2
     assert 0.08 < r["fwd"] < 0.14 and 0.08 < r["side"] < 0.14
+
+
+def test_battery_endurance_synthetic():
+    from safmc_sim.validation import battery as B
+    # a 2700 mAh pack flown at 14 A from SoC 0.9, sampled every second
+    cap, R, I = 2700.0, 0.004, 14.0
+    t = np.arange(0, 400)
+    q = I * t / 3.6
+    s = 0.9 - q / cap
+    V = 3 * (B.ocv(s) - R * I)
+    rec = dict(n=1, boot=1.0, V=V, I=np.full_like(V, I), q=q, rem=(V / 3 - 3.5) / 0.85,
+               air=np.ones(len(V), bool), cells=3, v_empty=3.5, v_full=4.35, crit=0.07, low=0.15)
+    rec["V"][0] = 3 * 4.2   # marks a freshly charged pack
+    f = B.fit([[rec]], n_boot=5)
+    assert abs(f["capacity_mah"] - cap) / cap < 0.1
+    e, _ = B.endurance_s(f, 0.07)
+    assert 500 < e < 700

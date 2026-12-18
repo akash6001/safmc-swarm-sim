@@ -45,7 +45,8 @@ and what is left out. Every default in `safmc_sim/config.py` is tagged with its 
   * optional flow dropouts over poor-texture floor, leading to a position freeze and
     the PX4 land failsafe [lab session 2].
 * Battery: hover endurance with per-pack spread, a speed-dependent draw and the
-  critical-battery land failsafe.
+  critical-battery land failsafe. A drone lands after about 562 s of hover, the time to PX4's
+  critical level fitted from 49 flights' battery logs (see "Hover endurance" below).
 * Collisions: walls, pillars, netting and drone-to-drone contact (a probability of
   bringing both down). The touch-down slide is included [lab: PX4 slides up to ~3 s].
 
@@ -172,16 +173,41 @@ The lab sample is only 4 flights. MCL, AMCL and ICP-to-map on the same course gi
 about 10 cm with an exact prior map.
 
 
+## Hover endurance
+`python -m safmc_sim flights battery --ulog DIR` reads the battery and land-detector topics of
+every PX4 log in a folder. Logs from one power-up of the flight controller are one pack, because
+`discharged_mah` keeps counting across them. One LiPo model is fitted to all airborne seconds:
+cell voltage = standard LiPo open-circuit curve at (starting charge minus mAh used / capacity),
+minus resistance x current. PX4 on these drones estimates the battery from voltage alone
+(`BAT1_CAPACITY` = -1, `BAT1_V_EMPTY` 3.5 V, `BAT1_V_CHARGED` 4.35 V), so its critical
+failsafe (`BAT_CRIT_THR` 0.07) fires at about 3.56 V per cell.
+
+From the 18 Dec logs (49 flights, 15 packs, 32 min airborne):
+
+| quantity | value |
+|---|---|
+| usable capacity | 2670 mAh (5-95 %: 2380-2970) |
+| flight current | 14.6 A median (about 175 W) |
+| starting charge | 0.89 (median of packs that started above 4.15 V per cell) |
+| time to PX4 critical | **562 s** (5-95 %: 501-626 s) |
+| time to PX4 low warning | 548 s |
+
+`drone.hover_endurance_s` is 611 s, because the sim lands at `battery_land_frac` (8 %) of it,
+which gives 562 s. The flights were slow go-to and hover tests, so the current is close to hover.
+The deepest any flight went was 3.71 V per cell (remaining 0.25), so the last part of the curve
+is extrapolated from the standard LiPo shape. One deliberate hover to the critical level would
+confirm it. A pack starting fully charged (4.20 V per cell at rest) instead of the usual 4.10 would add
+about 70 s.
+
 ## Main assumptions to measure and override
 | parameter | default | why it matters |
 |---|---|---|
-| `drone.hover_endurance_s` | **480 s (assumed)** | Sets how long the swarm can search. With 8 min, all drones are down by ~490 s, so the 10-min limit never binds. **Measure hover time to your PX4 critical-battery level.** |
 | `drone.radius` | 0.13 m | collisions, landing clearance, reporting-zone fit |
 | `camera.pitch_deg` | 40° | the search footprint; it is narrow for top-facing tags |
 | `arena.marker.*` | 20 cm tag on top of a 30 cm box | **you design these markers**: side tags are seen from much further away |
 | `drone.placement_yaw_sigma_deg` | 2° (fitted: 3.9°, fleet 4.8°) | a 2° heading error is 0.5 m at 15 m; a placement jig helps |
 | `odom.scale_mean`, `scale_side_mean` | +2 %, 0 (fitted: -0.2 % forward, +5.6 % more sideways) | flow scale calibration (`SENS_FLOW_SCALE`); the error moves about 1.5 x the change in SENS and crosses zero near 0.886 on drone 6 |
-| `drone.turbulence_acc`, `odom.vel_noise` | 0.12, 0.02 (fitted: 0.06, 0.01) | hover drift; the defaults drift about twice as much as the real drones |
+| `drone.turbulence_acc`, `odom.vel_noise` | 0.12, 0.02 (fitted: 0.06, 0.005) | hover drift; the defaults drift about twice as much as the real drones |
 | `comms.wall_loss_db`, `ext_busy_frac`, `interference_dbm` | 4 dB, 10 %, −95 dBm | venue walls and 2.4 GHz congestion are unknown |
 | `arena.perimeter_mode`, `pillar_gap_min` | as drawn, 1 m | booklet ambiguities |
 | `arena.floor_poor_texture_frac` | 0 | venue floor and lighting (optical flow) |
@@ -189,12 +215,20 @@ about 10 cm with an exact prior map.
 ## Limitations
 * 2.5-D: flight is planar at one altitude band (the booklet caps it at 1.4 m). There
   is no downwash or ground-effect aerodynamics; take-off and landing are modelled as
-  phases.
+  phases. The team plans to fly every drone at the same height to keep drones out of each
+  other's downwash, so this matches the intended flight.
+* The ToF ring stays level. The PX4 logs show the drones within 1.6° of level 90 % of
+  the time and 2.7° 99 % of the time (about 0.19 m of beam height at 4 m). Tilt is being
+  added on its own branch (`tof-tilt`).
 * The ESP32 compute budget is modelled only for NanoSLAM's pass time. AprilTag runs at
   the fixed `sim.camera_hz`, and MCL/AMCL particle counts are not limited by the MCU
-  (the UREx review notes that particle filters are costly on microcontrollers).
+  (the UREx review notes that particle filters are costly on microcontrollers). A full
+  per-strategy compute budget is being built on its own branch (`compute-budget`).
 * The radio MAC is an analytical approximation (per-tick airtime sharing plus
-  collision probabilities), not a packet-level 802.11 simulator.
+  collision probabilities), not a packet-level 802.11 simulator. Packet-by-packet loss
+  is being built on its own branch (`radio-per-packet`).
+* The flight controller is an approximation of PX4, not PX4 itself. A PX4 SITL link for
+  failsafe tests is being built on its own branch (`px4-sitl`).
 * Markers are perfectly decodable when the pixel and blur criteria are met: no
   lighting or glare model, and no false positives.
 
