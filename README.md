@@ -110,6 +110,13 @@ A 10-minute, 25-drone mission takes about 80-95 s of CPU on one core. Use `--wor
 seeds in parallel and `--fast` for lighter sensor rates while exploring. Confirm results at the
 default rates.
 
+### PX4 SITL for failsafe tests
+
+`python -m safmc_sim.px4sitl suite --drones 3` flies 1-5 drones on the real PX4 v1.16.0 firmware
+with drone 6's parameters, through S-1, S-7, flow loss, low battery, kill switch and RC loss, and
+compares each with the sim's own controller. It needs a PX4 SITL build and `requirements-sitl.txt`;
+setup, scenarios and results are in [docs/px4_sitl.md](docs/px4_sitl.md).
+
 ## Validation
 
 `python -m safmc_sim validate [--quick]` writes `results/validation/<date>_<time>/report.md`.
@@ -151,6 +158,7 @@ safmc_sim/            the simulator
   strategy_api.py workflow.py recorder.py metrics.py review.py writer.py ai.py replay.py stats.py
   experiment.py calibrate.py __main__.py
   validation/         flight data pipeline, model fit, flight replay, hold-out flights, report
+  px4sitl/            PX4 SITL mode: quad physics, MAVLink bridge, failsafe scenarios
 strategies/           one folder per strategy (spec.md + strategy.py); _template to copy
 configs/swarm/        swarm configs for record
 configs/fitted/       drone error model fitted from the flight tests
@@ -159,8 +167,10 @@ validation/data/      processed flight data, hold-out traces, hover table
 validation/reports/   committed validation reports
 experiments/          compare_localisation.py (built-in behaviours, common random numbers)
 docs/model.md         how everything is modelled, lab calibration, limitations, references
+docs/px4_sitl.md      PX4 SITL setup, scenarios and results
+px4_patches/          PX4 build script and the EKF2 flow-start patch for SITL
 .claude/skills/       Claude Code skills: write-strategy, review-run
-tests/                scoring, components, smoke, workflow, validation
+tests/                scoring, components, smoke, workflow, validation, px4sitl
 ```
 
 ## Known gaps
@@ -205,5 +215,3 @@ Each of these is being built separately and will come in as its own pull request
 - **`compute-budget`:** the ESP32's compute budget for everything a strategy runs on the drone
   (SLAM, localisation, frontier tracking, AprilTag detection, radio).
 - **`tof-tilt`:** drone tilt applied to the ToF ring, using the attitude seen in the PX4 logs.
-- **`px4-sitl`:** a link to PX4 running as software in the loop, for a few drones in real time,
-  to test failsafes such as S-1 with PX4's own code.

@@ -1,0 +1,31 @@
+From 75f9a32a1269f2ac85381127182e18628c265981 Mon Sep 17 00:00:00 2001
+From: Jacob Dahl <dahl.jakejacob@gmail.com>
+Date: Thu, 2 Apr 2026 14:51:55 -0800
+Subject: [PATCH] fix(ekf2): allow optical flow to start when range finder is
+ height reference
+
+When EKF2_HGT_REF=2 (range sensor) with no GPS, optical flow could
+never start. The starting condition required isTerrainEstimateValid()
+or isHorizontalAidingActive(), but terrain is never "estimated" when
+range is the height reference (ground is the datum, terrain state is
+fixed at 0), and there's no horizontal aiding without GPS.
+
+HAGL is directly known from the range measurement in this case, so
+optical flow has everything it needs to fuse. Add the range height
+reference check to the optical flow starting conditions.
+
+Fixes: https://github.com/PX4/PX4-Autopilot/issues/25248
+
+diff --git a/src/modules/ekf2/EKF/aid_sources/optical_flow/optical_flow_control.cpp b/src/modules/ekf2/EKF/aid_sources/optical_flow/optical_flow_control.cpp
+index 906e755..131013b 100644
+--- a/src/modules/ekf2/EKF/aid_sources/optical_flow/optical_flow_control.cpp
++++ b/src/modules/ekf2/EKF/aid_sources/optical_flow/optical_flow_control.cpp
+@@ -153,7 +153,7 @@ void Ekf::controlOpticalFlowFusion(const imuSample &imu_delayed)
+ 				&& is_magnitude_good
+ 				&& is_tilt_good
+ 				&& (_flow_counter > 10)
+-				&& (isTerrainEstimateValid() || isHorizontalAidingActive())
++				&& (isTerrainEstimateValid() || isHorizontalAidingActive() || (_height_sensor_ref == HeightSensor::RANGE))
+ 				&& isTimedOut(_aid_src_optical_flow.time_last_fuse, (uint64_t)2e6); // Prevent rapid switching
+ 
+ 		// If the height is relative to the ground, terrain height cannot be observed.
