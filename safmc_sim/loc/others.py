@@ -66,6 +66,7 @@ class ICPMap(Localiser):
         prm.min_inlier_ratio, prm.min_inliers = c.min_inlier_ratio, c.min_inliers
         prm.max_corr_m, prm.max_corr_deg, prm.degeneracy_ratio = c.max_corr_m, c.max_corr_deg, n.degeneracy_ratio
         T, ok, info = icp_p2l(scan, self.ctx.prior_ref, est, prm)
+        self.work["icp_pt_iter"] += len(scan) * max(info.get("iters", 1), 1)
         if not ok:
             self.stats["rejects"] += 1
             return
@@ -108,6 +109,7 @@ class UWBEKF(Localiser):
 
     def on_uwb(self, t, odom, meas, z):
         g = self.cfg.uwb_ekf.gate_chi2
+        self.work["ekf_range"] += len(meas)
         for anc, r, sig in meas:
             dxy = self.x - anc[:2]
             dz = z - anc[2]

@@ -102,6 +102,7 @@ class NanoSLAM(Localiser):
         super().on_scan(t, odom, med, alt)
         self._apply_pending(t)
         pts, nrm = scan_points_normals(med, self.ctx.beam_ang, self.ctx.beam_origin, self.cfg.tof.slam_cutoff)
+        self.work["slam_pt"] += 64
         self.buf.append((t, np.array(odom), pts, nrm))
         while self.buf and self.buf[0][0] < t - self.p.scan_window_s - 1e-6:
             self.buf.popleft()
@@ -135,6 +136,7 @@ class NanoSLAM(Localiser):
                 self.full = True
                 return
         scan, nrm = self._assemble(odom)
+        self.work["slam_pt"] += len(scan)
         g = self.graph
         est0 = G.compose(self.T_graph, odom)
         k = g.add_node(est0, odom)
@@ -192,6 +194,17 @@ class NanoSLAM(Localiser):
         if shift > p.max_newest_shift:
             self.stats["pass_rejected"] += 1
             return
+        if self.cpu is not None:
+            # the pass runs as the slam task on the drone's CPU; the result is applied when
+            # it finishes (later if the core is busy; a newer pass replaces one still waiting)
+            gid = id(self.graph)
+
+            def done(td, X=X, gid=gid):
+                if id(self.graph) == gid:
+                    self.pending = (td, X)
+                    self.stats["max_pass_s"] = max(self.stats["max_pass_s"], td - t)
+            self.cpu.submit("slam", t, cost=pass_s, done=done)
+            return
         self.pending = (t + pass_s, X)
 
     def _apply_pending(self, t):
@@ -230,6 +243,7 @@ class NanoSLAM(Localiser):
         init = G.between(their, my_world)
         ref = RefScan(msg["pts"], msg.get("nrm"))
         T, ok, info = icp_p2l(self.scans[k], ref, init, self.p)
+        self.work["icp_pt_iter"] += len(self.scans[k]) * max(info.get("iters", 1), 1)
         if not ok:
             return
         z_world = G.compose(their, T)

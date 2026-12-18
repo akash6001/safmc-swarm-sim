@@ -270,6 +270,7 @@ class DroneAPI:
         a = self._agent
         kn = a.kn
         m = a._region_mask(rect if rect is not None else "all") & (kn.state != 2)
+        a.work["grid"] += 3 * kn.state.size
         return float(kn.searched[m].mean()) if m.any() else 1.0
 
     def frontier_goal(self, rect=None, shared=True):
