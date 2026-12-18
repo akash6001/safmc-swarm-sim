@@ -96,7 +96,13 @@ not marked as walls. A 0.2 m team grid holds free, occupied and "searched" cells
 (floor inside the camera's tag-decoding footprint, with line of sight on the drone's
 own map). Teammates' changes are merged as a grow-only set union [urex 5.6].
 
-## Radio: `comms.py` (`comms.protocol`)
+## Radio: `radio.py` and `comms.py` (`comms.model`, `comms.protocol`)
+* Model (`comms.model`): `packet` (default) simulates every frame with 802.11 CSMA/CA
+  (DIFS, random backoff that freezes while the medium is busy, collisions, hidden
+  terminals, capture by SINR, half duplex, ACK and retries for unicast) and fading that
+  stays deep for a while, so loss comes in bursts. `analytic` is the older per-tick
+  approximation below. Details, checks and which parameters are guesses:
+  [docs/radio.md](radio.md).
 * Channel: COST-231 multi-wall path loss (n = 2 plus 4 dB per board wall),
   temporally correlated log-normal shadowing, Rician/Rayleigh fading per packet, a
   per-drone antenna loss, and extra loss for drones landed on the floor. Packet error
@@ -266,9 +272,9 @@ about 70 s.
   strategy's own Python is priced as a fixed cost per decision tick, and cache effects
   beyond the SRAM/PSRAM split are not modelled. `python -m safmc_sim compute` lists the
   timings to measure first (AprilTag per frame, one replan, one MCL update).
-* The radio MAC is an analytical approximation (per-tick airtime sharing plus
-  collision probabilities), not a packet-level 802.11 simulator. Packet-by-packet loss
-  is being built on its own branch (`radio-per-packet`).
+* The radio is simulated per frame (`comms.model: packet`), but none of its channel
+  parameters is measured on the team's hardware: the flight logs hold no radio data
+  (see [docs/radio.md](radio.md)).
 * The flight controller is an approximation of PX4, not PX4 itself. A PX4 SITL link for
   failsafe tests is being built on its own branch (`px4-sitl`).
 * Markers are perfectly decodable when the pixel and blur criteria are met: no
