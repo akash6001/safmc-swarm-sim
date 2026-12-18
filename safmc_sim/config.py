@@ -334,6 +334,39 @@ DEFAULTS: dict[str, Any] = {
         "explored_frac_needed": 0.8,
         "battery_reserve_s": 25.0,  # land when remaining endurance below this
     },
+    "compute": {   # onboard ESP32-S3 budget, see safmc_sim/compute.py (python -m safmc_sim compute)
+        "enabled": True,           # False = old behaviour (only NanoSLAM's pass time modelled)
+        "cores": 2, "cpu_mhz": 240.0,   # ESP32-S3 dual LX7 @ 240 MHz [ds]
+        "speed_scale": 1.0,        # multiplies every cost below (calibrate against on-chip timings)
+        # task -> [core, priority]; higher priority runs first on its core [assume: firmware layout]
+        "tasks": {"radio": [0, 9], "tof": [0, 7], "comms": [0, 6], "loc": [0, 5], "decide": [0, 4],
+                  "mapping": [0, 2], "camera": [1, 3], "slam": [1, 1]},
+        "rx_queue_len": 32,        # ESP-NOW receive queue in the firmware [assume]
+        # ToF read-out over I2C (VL53L5CX ULD): bytes per 8x8 frame with the outputs enabled,
+        # ~16 ms per read at 400 kHz reported for a full frame (ST community) [assume: 700 B]
+        "i2c_hz": 1.0e6, "i2c_buses": 2, "tof_frame_bytes": 700, "i2c_txn_overhead_ms": 0.2,
+        "i2c_max_util": 0.9,
+        # memory: XIAO ESP32S3 Sense, 512 KB SRAM, 8 MB octal PSRAM [ds]
+        "sram_kb": 512, "sram_reserved_kb": 200,   # Wi-Fi/ESP-NOW, FreeRTOS, stacks, drivers [assume]
+        "psram_kb": 8192,
+        "lf_cell_bytes": 1,        # quantised likelihood field (as in Niculescu 2023)
+        "occ_cell_bytes": 1,       # int8 log-odds
+        "camera_fb_count": 2, "apriltag_bytes_per_px": 5.2,   # apriltag-esp32: 2.5 MB at SVGA [lit]
+        "costs": {                 # microseconds at 240 MHz unless named otherwise; sources in compute.COST_SOURCES
+            "decide_call_us": 300.0, "grid_cell_us": 0.02, "box_cell_us": 0.04, "dilate_op_us": 0.015,
+            "edt_cell_us": 0.15, "dijkstra_cell_us": 2.5, "los_sample_us": 0.1, "ray_cell_us": 0.05,
+            "beam_us": 0.3, "tof_sensor_frame_us": 300.0,
+            "mcl_particle_beam_us": 0.35, "mcl_motion_particle_us": 1.2, "mcl_resample_particle_us": 0.4,
+            "mcl_kld_particle_us": 0.5, "mcl_mean_particle_us": 0.3,
+            "icp_point_iter_us": 2.9, "slam_scan_point_us": 0.5, "ekf_range_us": 50.0,
+            "apriltag_us_per_dec_px": 2.7, "apriltag_us_per_px": 0.02, "apriltag_detection_ms": 2.0,
+            "coverage_point_us": 0.4,
+            "tx_msg_us": 150.0, "tx_byte_us": 1.0, "rx_msg_us": 100.0, "rx_byte_us": 0.5,
+            "radio_frame_us": 60.0, "map_cell_us": 0.05,
+            "mavlink_util": 0.01, "base_util": 0.03,
+            "psram_factor_random": 1.6, "psram_factor_stream": 1.15,
+        },
+    },
 }
 
 

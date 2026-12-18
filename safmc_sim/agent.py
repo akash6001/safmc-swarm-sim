@@ -16,7 +16,7 @@ highest bid with locks [Choi 2009; Johnson 2011]), nearest, finder_lands or cent
 from __future__ import annotations
 
 import math
-from collections import deque
+from collections import Counter, deque
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt, uniform_filter
@@ -94,6 +94,10 @@ class Agent:
         self.repeat = []               # (t_next, kind, payload, size, n_left)
         self.claim_history = []
         self.strategy = getattr(sim, "strategy", None)   # plug-in Strategy or None (built-in)
+        self.work = Counter()          # work units for the onboard compute model (compute.py)
+        self.cpu = None                # DroneCPU when compute.enabled
+        self.defer_sp = False          # hold setpoints until the decide job finishes
+        self.sp_pending = None
         from .strategy_api import DroneAPI
         self.api = DroneAPI(self)
 
@@ -122,6 +126,7 @@ class Agent:
             if self.task is not None and self.task["key"] in self.done and self.mode in ("goto_task",):
                 self._drop_task()
         elif k == "map":
+            self.work["map_cell"] += sum(len(x) for x in p["delta"])
             self.kn.merge_delta(*p["delta"])
         elif k == "keyframe":
             self.loc.on_keyframe_msg(p, self.sim.swarm.odom_pose(self.i))
@@ -162,16 +167,23 @@ class Agent:
         return False
 
     def send(self, kind, payload, size, repeats=1, t=0.0):
-        self.sim.net.send(self.i, kind, payload, size, t)
+        self._tx(kind, payload, size, t)
         if repeats > 1:
             self.repeat.append([t + 0.7, kind, payload, size, repeats - 1])
+
+    def _tx(self, kind, payload, size, t):
+        self.sim.net.send(self.i, kind, payload, size, t)
+        if self.cpu is not None:
+            cs = self.sim.compute
+            self.cpu.charge("comms", cs.tx_cost(size))
+            self.cpu.charge("radio", cs.us("radio_frame_us", self.sim.net._nfrag(size)))
 
     def _flush_repeats(self, t):
         keep = []
         for r in self.repeat:
             if t >= r[0]:
                 # re-send as a fresh message (new sequence number)
-                self.sim.net.send(self.i, r[1], r[2], r[3], t)
+                self._tx(r[1], r[2], r[3], t)
                 r[4] -= 1
                 r[0] = t + 0.9
             if r[4] > 0:
@@ -184,18 +196,22 @@ class Agent:
         self.loc.on_scan(t, odom, scan_med, alt)
         self.est = self.loc.estimate(odom)
 
-    def map_update(self, med):
+    def map_update(self, med, pose=None):
+        est = self.est if pose is None else pose
         cr = self.cfg.tof.slam_cutoff if self.cfg.map.clear_no_target else None
+        ok_r = np.isfinite(med)
+        self.work["ray"] += int(np.sum(np.where(ok_r, med, cr or 0.0)) / (self.occ.res * 0.7)) + 64
         ne = None
         if self.cfg.map.filter_teammates:
             nb = [n["pos"] for j, n in self.nbr.items() if self.sim.t - n["t"] < 1.5]
             if nb:
-                ang = self.est[2] + self.sim.tof.beam_ang
+                self.work["beam"] += 64 * (1 + len(nb))
+                ang = est[2] + self.sim.tof.beam_ang
                 ok = np.isfinite(med)
-                E = self.est[:2] + np.column_stack([np.cos(ang), np.sin(ang)]) * np.where(ok, med, 0)[:, None]
+                E = est[:2] + np.column_stack([np.cos(ang), np.sin(ang)]) * np.where(ok, med, 0)[:, None]
                 d = np.min(np.linalg.norm(E[:, None, :] - np.array(nb)[None], axis=2), axis=1)
                 ne = ok & (d < 0.4)
-        self.occ.update(self.est, self.sim.tof.beam_ang, med, cr, no_endpoint=ne)
+        self.occ.update(est, self.sim.tof.beam_ang, med, cr, no_endpoint=ne)
 
     def on_tag(self, t, tid, rel_b, rng_h):
         """Camera detection: confirm, then estimate world position from own pose."""
@@ -228,6 +244,7 @@ class Agent:
     def decide(self, t):
         sw = self.sim.swarm
         i = self.i
+        self.work["decide"] += 1
         ph = sw.phase[i]
         self._flush_repeats(t)
         if ph == WAIT:
@@ -333,6 +350,7 @@ class Agent:
 
     def _region_mask(self, region):
         kn = self.kn
+        self.work["grid"] += 8 * kn.state.size
         a = self.sim.arena
         X, Y = kn.X, kn.Y
         inside = (X > 0.15) & (X < a.W - 0.15) & (Y > a.y_band + 0.15) & (Y < a.H - 0.15)
@@ -388,6 +406,8 @@ class Agent:
         r_fp = max(0.3, self.sim.footprint.radius(self.cfg.nav.speed))
         k = max(3, int(round(2 * r_fp / kn.res)) | 1)
         gain = uniform_filter(uns.astype(float), size=k, mode="constant") * k * k
+        self.work["grid"] += 6 * kn.state.size
+        self.work["box"] += 4 * kn.state.size
         unk = (kn.state == UNKNOWN) & mask
         k2 = int(round(2.0 / kn.res)) | 1
         gain += 0.25 * uniform_filter(unk.astype(float), size=k2, mode="constant") * k2 * k2 / 4
@@ -396,6 +416,7 @@ class Agent:
     def _region_gain_left(self, region):
         kn = self.kn
         uns = (~kn.searched) & (kn.state != OCC) & self._region_mask(region)
+        self.work["grid"] += 4 * kn.state.size
         return int(uns.sum())
 
     def _gain_at(self, p):
@@ -418,6 +439,7 @@ class Agent:
         if not mask.any():
             return None
         g = np.where(mask, gain, 0.0)
+        self.work["grid"] += 8 * kn.state.size
         # teammate goals / positions: utility discount (Burgard et al. 2005)
         pen = np.ones_like(g)
         R = st.teammate_penalty_m
@@ -429,9 +451,11 @@ class Agent:
                     continue
                 d2 = (kn.X - p[0]) ** 2 + (kn.Y - p[1]) ** 2
                 pen = np.where(d2 < R * R, pen * 0.3, pen)
+                self.work["grid"] += 3 * kn.state.size
         for p in self.stuck_goals:
             d2 = (kn.X - p[0]) ** 2 + (kn.Y - p[1]) ** 2
             pen = np.where(d2 < 0.36, 0.0, pen)
+            self.work["grid"] += 3 * kn.state.size
         util = g * pen / (1.0 + st.cost_weight * self.dist)
         util[~mask] = -1
         k = int(np.argmax(util))
@@ -545,6 +569,7 @@ class Agent:
     def _searched_frac(self, p, R):
         kn = self.kn
         d2 = (kn.X - p[0]) ** 2 + (kn.Y - p[1]) ** 2
+        self.work["grid"] += 4 * kn.state.size
         m = (d2 <= R * R) & (kn.state != OCC) & self._region_mask("all")
         if not m.any():
             return 1.0
@@ -741,7 +766,9 @@ class Agent:
         n = int(2 * win / g.res) + 2
         sub = g.L[i0:i0 + n, j0:j0 + n] > 0.5
         ok = np.ones(len(C), bool)
+        self.work["los"] += 20 * len(C)
         if sub.any():
+            self.work["edt"] += sub.size
             dt = distance_transform_edt(~sub) * g.res
             ci, cj = g.cell(C)
             ii, jj = np.clip(ci - i0, 0, sub.shape[0] - 1), np.clip(cj - j0, 0, sub.shape[1] - 1)
@@ -941,6 +968,10 @@ class Agent:
         if self.cost is None or t - self.cost_cache_t > 1.0:
             infl = int(math.ceil((self.cfg.drone.radius + self.cfg.nav.wall_margin) / self.kn.res - 0.25))
             self.cost, self.blocked = self.sim.planner.cost_map(self.kn.state, infl, self.cfg.nav.unknown_cost)
+            n_occ = int(np.count_nonzero(self.kn.state == OCC))
+            self.work["dilate"] += n_occ * (2 * infl + 1) ** 2
+            self.work["edt"] += self.kn.state.size
+            self.work["grid"] += 6 * self.kn.state.size
             self.cost_cache_t = t
             force = True
         fresh = (self.dist is not None and t - getattr(self, "dist_t", -1e9) < 0.6
@@ -948,6 +979,7 @@ class Agent:
         if (force and not fresh) or self.dist is None or t >= self.next_replan:
             self.dist_t = t
             self.dist, self.pred = self.sim.planner.distances(self.cost, self.est[:2])
+            self.work["dijkstra"] += self.kn.state.size
             self.dist_origin = self.est[:2].copy()
             self.next_replan = t + self.cfg.strategy.replan_s
             self._plan_cost_counter = getattr(self, "_plan_cost_counter", 0) + 1
@@ -965,6 +997,7 @@ class Agent:
             if need:
                 self._ensure_dist(t, force=True)
                 path = self.sim.planner.path_to(self.pred, goal, pos, self.blocked)
+                self.work["los"] += 24 * 40 if path is None else 24 * len(path) * 4
                 if path is None:
                     return False
                 self.path = path
@@ -987,6 +1020,7 @@ class Agent:
         pos = self.est[:2]
         carrot = np.asarray(carrot, float)
         new, spd, blocked = reactive(carrot, pos, self.est[2], self.rowmin, self.sim.tof.beam_ang, av, speed)
+        self.work["beam"] += 64
         if blocked:
             if self.blocked_since is None:
                 self.blocked_since = self.sim.t
@@ -1004,6 +1038,7 @@ class Agent:
         nb = [n["pos"] for j, n in self.nbr.items()
               if self.sim.t - n["t"] < av.neighbor_timeout_s and n["mode"] not in (0, 5, 7)]
         if nb:
+            self.work["beam"] += 4 * len(nb)
             new = inter_drone(new, pos, np.array(nb), av)
         # doorway give-way rule
         if self.cfg.nav.doorway_rule:
@@ -1016,6 +1051,9 @@ class Agent:
         yawL = None
         if yaw_w is not None:
             yawL = G.wrap(yaw_w - (self.est[2] - self.sim.swarm.yawL[self.i]))
+        if self.defer_sp:
+            self.sp_pending = (spL, yawL, max(spd, 0.05))
+            return
         self.sim.swarm.set_setpoint_L(self.i, spL, yawL, max(spd, 0.05))
 
     def _doorway(self, carrot, pos):
@@ -1048,11 +1086,13 @@ class Agent:
 
     def _share_map(self, t):
         self.last_share = t
+        self.work["grid"] += 2 * self.occ.L.size + 4 * self.kn.state.size
         self.kn.absorb_own(self.occ)
         if not self.cfg.map.share:
             self.kn.export_delta()
             return
         delta = self.kn.export_delta()
+        self.work["map_cell"] += sum(len(x) for x in delta)
         if sum(len(x) for x in delta) == 0:
             return
         self.send("map", {"delta": delta}, Knowledge.delta_bytes(delta), t=t)

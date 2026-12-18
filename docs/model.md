@@ -142,6 +142,39 @@ These are the built-in behaviours used by `run`, `mc` and `sweep`. Strategies in
   broadcast positions (`repulsive` or Buffered Voronoi Cells [Zhou 2017]). A
   give-way rule applies at the doorway.
 
+## Onboard compute: `compute.py` (`compute.*`)
+Each drone's ESP32-S3 (2 cores at 240 MHz) runs its work as prioritised tasks, scheduled at the
+30 Hz simulator step. A task's input is taken when it is queued (the ToF scan, camera frame or
+message) and its result only takes effect when the task finishes, so an overloaded core shows up
+as behaviour, not as a crash.
+
+| task | core / priority | what it runs | when the core is too busy |
+|---|---|---|---|
+| radio, tof | 0 / 9, 7 | Wi-Fi driver per frame; read-out of the 8 ToF sensors | delays everything below it |
+| comms | 0 / 6 | message handlers, map merge, mesh relay | messages wait; past 32 the oldest is dropped |
+| loc | 0 / 5 | MCL/AMCL, ICP to map, UWB EKF, NanoSLAM scan buffer, heading snap | scans skipped, pose correction late |
+| decide | 0 / 4 | mission logic, frontier pick, Dijkstra, landing spot, avoidance, setpoints | ticks skipped, setpoints late |
+| mapping | 0 / 2 | occupancy ray casting | updates skipped, planning on an older map |
+| camera | 1 / 3 | AprilTag on the newest frame, searched-floor bookkeeping | frames skipped: fewer detections, narrower search |
+| slam | 1 / 1 | NanoSLAM passes, teammates' keyframes | passes late; a newer pass replaces a waiting one |
+
+Work is counted where it happens (particles x beams, grid cells per replan, pixels per frame,
+bytes per message) and priced by `compute.costs`, each tagged in `compute.COST_SOURCES` as
+measured on the drone [m], a published benchmark scaled to the ESP32-S3 [p], or an estimate [e].
+The I2C buses limit the ToF ring rate (about 35 Hz at 1 MHz, 4 sensors per bus), and a static
+memory plan puts what does not fit in the free SRAM into PSRAM, where the work that uses it runs
+slower. `compute.speed_scale` scales every cost at once; `compute.enabled: false` turns the
+model off. Runs add `cpu_*`, `apriltag_hz`, `loc_update_hz` and `decide_hz` to their results
+(not part of the fixed metrics).
+
+`python -m safmc_sim compute [--strategy NAME ...] [--seeds 0-1] [--compare]` prints the load,
+rate, drops and latency of each task, the memory plan, every cost with its source, and the
+on-chip timings that would sharpen the model most. On `default.yaml` all five example
+strategies fit (core 0 about 15-19 % busy, core 1 about 40 %, nothing dropped). The tight spot
+is core 1: AprilTag at quad_decimate 1.0 and 10 Hz, or a 640x480 frame, fills it, the camera
+falls to about 4 Hz and NanoSLAM passes are starved (localisation error 0.26 to 0.5-0.66 m on
+one seed). AMCL with 5000 particles, 25 drones and a 30 Hz ToF ring still fit.
+
 ## Scoring: `scoring.py` [booklet 3.4]
 * Landed within 1 m with line of sight (no wall or pillar on the line).
 * The 2.5 m fire rule.
@@ -220,10 +253,13 @@ about 70 s.
 * The ToF ring stays level. The PX4 logs show the drones within 1.6° of level 90 % of
   the time and 2.7° 99 % of the time (about 0.19 m of beam height at 4 m). Tilt is being
   added on its own branch (`tof-tilt`).
-* The ESP32 compute budget is modelled only for NanoSLAM's pass time. AprilTag runs at
-  the fixed `sim.camera_hz`, and MCL/AMCL particle counts are not limited by the MCU
-  (the UREx review notes that particle filters are costly on microcontrollers). A full
-  per-strategy compute budget is being built on its own branch (`compute-budget`).
+* The ESP32 compute budget (`compute.py`) rests mostly on estimates: only NanoSLAM's
+  ICP and solve times were measured on the drone, AprilTag and the particle filter come
+  from published benchmarks scaled to the ESP32-S3, and planning, message handling and the
+  PSRAM slow-down are engineering estimates. Scheduling is fluid within a 33 ms step, a
+  strategy's own Python is priced as a fixed cost per decision tick, and cache effects
+  beyond the SRAM/PSRAM split are not modelled. `python -m safmc_sim compute` lists the
+  timings to measure first (AprilTag per frame, one replan, one MCL update).
 * The radio MAC is an analytical approximation (per-tick airtime sharing plus
   collision probabilities), not a packet-level 802.11 simulator. Packet-by-packet loss
   is being built on its own branch (`radio-per-packet`).
@@ -260,4 +296,6 @@ about 70 s.
 * COST Action 231 final report (multi-wall indoor model), European Commission, 1999; ITU-R P.1238 (indoor propagation).
 * D. Eridani, A. F. Rochim, F. N. Cesara, "Comparative Performance Study of ESP-NOW, Wi-Fi, Bluetooth Protocols", iSemantic 2021.
 * E. Olson, "AprilTag: A Robust and Flexible Visual Fiducial System", ICRA 2011.
+* V. Niculescu et al., DATE 2023, arXiv 2212.00710: MCL timing on GAP9 (1024 particles in 1.9 ms on 8 cores at 400 MHz).
+* ESP32-S3 / ESP32 CoreMark scores (614 / 505 single core), hexrx.github.io CoreMark table; apriltag-esp32 port timings (github.com/raspiduino/apriltag-esp32); OpenMV H7 AprilTag frame rate (OpenMV forum, 2018).
 * STMicroelectronics VL53L5CX datasheet DS13754; Espressif ESP32-S3 datasheet and ESP-NOW documentation; PX4 v1.15 parameter reference.

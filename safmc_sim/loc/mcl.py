@@ -91,6 +91,7 @@ class MCL(Localiser):
         if tr < 1e-5 and rt < 1e-6:
             return
         n = len(self.P)
+        self.work["pf_motion"] += n
         st = a3 * tr + a4 * rt
         sr = a1 * rt + a2 * tr
         noisy = np.column_stack([d[0] + self.rng.normal(0, st + 1e-4, n), d[1] + self.rng.normal(0, st + 1e-4, n),
@@ -105,6 +106,7 @@ class MCL(Localiser):
                 self.odom_at_update = np.asarray(odom).copy()
             self.next_t = t + 1.0 / self.m.rate_hz
         # estimate = weighted mean
+        self.work["pf_mean"] += len(self.P)
         w = self.w
         x = np.sum(w * self.P[:, 0])
         y = np.sum(w * self.P[:, 1])
@@ -131,6 +133,7 @@ class MCL(Localiser):
         s = np.sin(self.P[:, 2])[:, None]
         X = self.P[:, 0:1] + c * pb[None, :, 0] - s * pb[None, :, 1]
         Y = self.P[:, 1:2] + s * pb[None, :, 0] + c * pb[None, :, 1]
+        self.work["pf_beam"] += X.size
         dist = self.ctx.lf.lookup(X, Y)
         sh = m.sigma_hit
         p = m.z_hit * np.exp(-0.5 * (dist / sh) ** 2) + m.z_rand / self.cfg.tof.max_range
@@ -153,6 +156,7 @@ class MCL(Localiser):
 
     def _resample(self):
         n = len(self.P)
+        self.work["pf_resample"] += n
         u = (self.rng.random() + np.arange(n)) / n
         idx = np.searchsorted(np.cumsum(self.w), u)
         idx = np.minimum(idx, n - 1)
@@ -197,6 +201,8 @@ class AMCL(MCL):
     def _resample(self):
         a = self.cfg.amcl
         nmax = a.max_particles
+        self.work["pf_resample"] += nmax
+        self.work["pf_kld"] += nmax
         u = (self.rng.random() + np.arange(nmax)) / nmax
         idx = np.minimum(np.searchsorted(np.cumsum(self.w), u), len(self.P) - 1)
         self.rng.shuffle(idx)
