@@ -90,3 +90,25 @@ each sender/receiver sequence into loss rate and burst lengths for direct compar
 * Latency is about 35 ms higher. A message the drones make on a decision tick is handed
   to the radio at a random time within the next scheduler window, because real drones
   are not synchronised.
+
+## Full runs: packet against analytic
+
+Paired seeds, `python -m safmc_sim compare`, 18 December 2026. Score differences are
+packet minus analytic with a 95 % interval.
+
+| Runs | Score | Coverage | Other changes |
+|---|---|---|---|
+| frontier_shared, 25 drones, 20 seeds, compute off | +0.05 ± 3.4 | 0.867 → 0.861 | none clear |
+| frontier_individual, 25 drones, 20 seeds, compute off | −1.6 ± 4.6 | no clear change | beacon gap p95 0.69 → 0.85 s |
+| frontier_shared, 25 drones, 10 seeds, compute on | −3.0 ± 5.8 | 0.901 → 0.872, worse on 9 of 10 seeds | |
+| zone_split, `venue_stress.yaml`, 10 seeds, compute on | −3.6 ± 4.2, lower on 7 of 10 seeds | no clear change | first rescue landing 66 → 90 s (p 0.08) |
+
+In every set, beacons arrive more often (0.90 → 0.95–0.97), latency rises by about
+35 ms and airtime falls to a fifth. None of the score changes is clear on its own, but
+three of the four point the same way. The likely cause is event messages: bids, locks
+and target claims go out in bursts and relay storms that collide, so each transmission
+of a bid gets through 55–65 % of the time against 86 % in the analytic model. Run 20
+seeds or more before trusting a strategy ranking made with either radio.
+
+Wall time is about the same at 25 drones. Under `venue_stress.yaml` the packet model is
+slower (105 → 161 s per run), because the busier channel means more events.
