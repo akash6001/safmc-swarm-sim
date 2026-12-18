@@ -1,0 +1,13 @@
+name: quick
+description: Short smoke run, 10 drones, 3 seeds, lighter sensor rates. For checking a strategy works, not for conclusions.
+
+run:
+  seeds: 0-2
+  record: light
+  fast: true
+
+swarm:
+  n_drones: 10
+
+sim:
+  mission_time_s: 180

@@ -1,0 +1,18 @@
+{
+ "flights": 84,
+ "go_to": 73,
+ "logs": 60,
+ "matched": 53,
+ "clock_offset_s": -35.6,
+ "air_time_offset_s": 5.82,
+ "flight_controllers": {
+  "FC1": "000600000000363239323333510a0041003f"
+ },
+ "logs_per_fc": {
+  "FC1": 60
+ },
+ "vicon_subjects": {
+  "safmc_drone1": 2,
+  "safmc_drone2": 71
+ }
+}
