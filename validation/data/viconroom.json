@@ -1,0 +1,143 @@
+{
+ "note": "Vicon room walls from urex-nanoslam maps/viconroom_measured.json (hand-measured 2026-12-10). Frame: x = forward, y = right, metres, origin at the Dec 10 start box. L-1 flights took off from start_box_1p5m.",
+ "start_box_1p5m": {
+  "x": 0.5,
+  "y": 0.0,
+  "yaw_deg": 0.0,
+  "source": "2026-12-14: Dec 10 start box moved 0.5 m forward (nose direction), so it is 1.5 m from the right wall (behind) and 1.5 m from the bottom wall"
+ },
+ "segments": [
+  {
+   "name": "bottom wall",
+   "p0": [
+    6.9,
+    -1.5
+   ],
+   "p1": [
+    -0.28,
+    -1.5
+   ]
+  },
+  {
+   "name": "bottom-left corner, step",
+   "p0": [
+    6.9,
+    -1.5
+   ],
+   "p1": [
+    6.9,
+    -0.775
+   ]
+  },
+  {
+   "name": "bottom-left corner, side",
+   "p0": [
+    7.5,
+    -0.775
+   ],
+   "p1": [
+    6.9,
+    -0.775
+   ]
+  },
+  {
+   "name": "left wall",
+   "p0": [
+    7.5,
+    -0.775
+   ],
+   "p1": [
+    7.5,
+    8.275
+   ]
+  },
+  {
+   "name": "top-left corner, side",
+   "p0": [
+    7.5,
+    8.275
+   ],
+   "p1": [
+    6.9,
+    8.275
+   ]
+  },
+  {
+   "name": "top-left corner, step",
+   "p0": [
+    6.9,
+    8.275
+   ],
+   "p1": [
+    6.9,
+    9.0
+   ]
+  },
+  {
+   "name": "top wall",
+   "p0": [
+    6.9,
+    9.0
+   ],
+   "p1": [
+    -0.285,
+    9.0
+   ]
+  },
+  {
+   "name": "top-right corner, step",
+   "p0": [
+    -0.285,
+    9.0
+   ],
+   "p1": [
+    -0.285,
+    8.285
+   ]
+  },
+  {
+   "name": "top-right corner, side",
+   "p0": [
+    -0.285,
+    8.285
+   ],
+   "p1": [
+    -1.0,
+    8.285
+   ]
+  },
+  {
+   "name": "right wall",
+   "p0": [
+    -1.0,
+    8.285
+   ],
+   "p1": [
+    -1.0,
+    -0.76
+   ]
+  },
+  {
+   "name": "bottom-right corner, side",
+   "p0": [
+    -1.0,
+    -0.76
+   ],
+   "p1": [
+    -0.28,
+    -0.76
+   ]
+  },
+  {
+   "name": "bottom-right corner, step",
+   "p0": [
+    -0.28,
+    -0.76
+   ],
+   "p1": [
+    -0.28,
+    -1.5
+   ]
+  }
+ ]
+}
