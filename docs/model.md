@@ -208,9 +208,9 @@ about 70 s.
 | `drone.placement_yaw_sigma_deg` | 2° (fitted: 3.9°, fleet 4.8°) | a 2° heading error is 0.5 m at 15 m; a placement jig helps |
 | `odom.scale_mean`, `scale_side_mean` | +2 %, 0 (fitted: -0.2 % forward, +5.6 % more sideways) | flow scale calibration (`SENS_FLOW_SCALE`); the error moves about 1.5 x the change in SENS and crosses zero near 0.886 on drone 6 |
 | `drone.turbulence_acc`, `odom.vel_noise` | 0.12, 0.02 (fitted: 0.06, 0.005) | hover drift; the defaults drift about twice as much as the real drones |
-| `comms.wall_loss_db`, `ext_busy_frac`, `interference_dbm` | 4 dB, 10 %, −95 dBm | venue walls and 2.4 GHz congestion are unknown |
+| `comms.wall_loss_db`, `ext_busy_frac`, `interference_dbm` | 4 dB, 10 %, −95 dBm | venue walls and 2.4 GHz congestion are unknown and can't be measured; `configs/swarm/venue_stress.yaml` uses 8 dB, 35 %, −85 dBm |
 | `arena.perimeter_mode`, `pillar_gap_min` | as drawn, 1 m | booklet ambiguities |
-| `arena.floor_poor_texture_frac` | 0 | venue floor and lighting (optical flow) |
+| `arena.floor_poor_texture_frac` | 0 | venue floor and lighting (optical flow), can't be measured; 0.05 in `venue_stress.yaml` |
 
 ## Limitations
 * 2.5-D: flight is planar at one altitude band (the booklet caps it at 1.4 m). There
