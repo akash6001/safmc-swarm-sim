@@ -1,0 +1,27 @@
+{
+  "n_flights": 54,
+  "drones_sys_uuid": [
+    "000600000000363239323333510a0041003f"
+  ],
+  "airborne_s": 1756.9,
+  "fitted": {
+    "noise_deg": 0.223,
+    "noise_tau": 0.375,
+    "trim_sigma_deg": 0.504
+  },
+  "trim_mean_deg": {
+    "roll": -0.162,
+    "pitch": -0.121
+  },
+  "tilt_deg_percentiles": {
+    "p50": 0.728,
+    "p90": 1.51,
+    "p99": 2.496
+  },
+  "dynamic_tilt_deg_percentiles": {
+    "p50": 0.5,
+    "p90": 1.009,
+    "p99": 1.516
+  },
+  "notes": "tilt = full attitude; dynamic = flight-mean lean removed. resid = attitude minus PX4 acceleration setpoint."
+}

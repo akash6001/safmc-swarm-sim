@@ -9,6 +9,11 @@ ToF ring [urex 3.2.2, Fig D.2; ds DS13754]
   Noise: std = a + b d, plus a footprint-spread term at grazing incidence (the zone is
   5.6 deg wide). Detection probability falls from p_max at 1.5 m to p_at_max at 3.5 m
   and with cos(incidence)^k. Netting returns with low probability.
+  Tilt: the ring turns with the body. Each zone's elevation becomes
+  asin(cos(th) sin(e) - sin(th) cos(e) cos(az - az_lean)), so zones on the side the drone leans
+  toward point lower (floor hits move into range) and the opposite side points higher (ceiling, if
+  set). The zone's horizontal direction is kept (error ~ th * sin(e), < 0.5 deg). The firmware does
+  not correct for tilt: the SLAM column is still the median of the slant ranges.
 
 Camera (OV2640, 320x240, fx = 186.84 px) + AprilTag 36h11
   A tag is decoded when its foreshortened short side in pixels exceeds
@@ -43,6 +48,26 @@ class ToFRing:
         self.nrows = len(rows)
         self.origin_off = c.ring_radius * np.column_stack([np.cos(sensor_ang), np.sin(sensor_ang)])[self.beam_sensor]
 
+    def zone_elevations(self, swarm, idx, ang):
+        """Elevation of each used zone's centre ray in the world frame: (n,64,R) rad.
+
+        ang: (n,64) world azimuth of each zone column. Level ring when the swarm has no tilt.
+        """
+        n = len(idx)
+        base = np.broadcast_to(self.row_elev, (n, 64, self.nrows))
+        lean_fn = getattr(swarm, "lean", None)
+        if lean_fn is None:
+            return base
+        lean = lean_fn(idx)
+        mag = np.linalg.norm(lean, axis=1)
+        if not np.any(mag > 0):
+            return base
+        th = np.arctan(mag)[:, None, None]
+        phi = np.arctan2(lean[:, 1], lean[:, 0])
+        c = np.cos(ang - phi[:, None])[:, :, None]
+        e = self.row_elev[None, None, :]
+        return np.arcsin(np.clip(np.cos(th) * np.sin(e) - np.sin(th) * np.cos(e) * c, -1, 1))
+
     def scan(self, arena, swarm, idx, rng):
         """Simulate one ring snapshot for drones idx.
 
@@ -60,6 +85,7 @@ class ToFRing:
         P = swarm.p[idx]
         zc = swarm.z[idx] + 0.028
         ang = yaw[:, None] + self.beam_ang[None, :]                     # (n,64)
+        E = self.zone_elevations(swarm, idx, ang).reshape(-1, self.nrows)  # (n*64, R) rad, + up
         D = np.stack([np.cos(ang), np.sin(ang)], axis=-1).reshape(-1, 2)
         off = G.rotate(np.broadcast_to(self.origin_off, (n, nb, 2)), yaw[:, None])
         O = (P[:, None, :] + off).reshape(-1, 2)
@@ -127,9 +153,10 @@ class ToFRing:
                 ray, q, to = ray[fin], q[fin], to[fin]
                 zr = zc[ray // nb]
                 hw = self.zone / 2
-                for r, e in enumerate(self.row_elev):
-                    lo = zr + to * math.tan(e - hw)
-                    hi = zr + to * math.tan(e + hw)
+                for r in range(self.nrows):
+                    e = E[ray, r]
+                    lo = zr + to * np.tan(e - hw)
+                    hi = zr + to * np.tan(e + hw)
                     ov = np.minimum(hi, Ob[q, 4]) - np.maximum(lo, Ob[q, 3])
                     frac = ov / np.maximum(hi - lo, 1e-6)
                     ok = frac >= 0.3
@@ -140,29 +167,43 @@ class ToFRing:
                     better = col < rows[:, r]
                     rows[better, r] = col[better]
                     hit_kind[better, r] = 2
-        # floor (zone centre ray)
+        # floor and ceiling (zone centre ray); t is horizontal distance
         zc_r = np.repeat(zc, nb)
-        for r, e in enumerate(self.row_elev):
-            if e < -1e-6:
-                tf = zc_r / math.tan(-e)
+        ceil = (self.cfg.get("tilt") or {}).get("ceiling_height")
+        with np.errstate(divide="ignore"):
+            for r in range(self.nrows):
+                e = E[:, r]
+                down = e < -1e-6
+                tf = np.where(down, zc_r / np.tan(np.where(down, -e, 1.0)), np.inf)
                 better = tf < rows[:, r]
                 rows[better, r] = tf[better]
                 hit_kind[better, r] = 3
+                if ceil is not None:
+                    up = e > 1e-6
+                    tc = np.where(up, np.maximum(ceil - zc_r, 0.0) / np.tan(np.where(up, e, 1.0)), np.inf)
+                    better = tc < rows[:, r]
+                    rows[better, r] = tc[better]
+                    hit_kind[better, r] = 4
         # ---- detection + noise on slant range
-        slant = rows / np.cos(self.row_elev)[None, :]
+        slant = rows / np.cos(E)
         d = slant
         pmax, p0 = c.p_max, c.p_at_max
         ramp = np.clip((d - c.p_full_range) / max(c.max_range - c.p_full_range, 1e-6), 0, 1)
         pdet = pmax - (pmax - p0) * ramp
-        ci = np.clip(cos_inc, 0.05, 1.0)[:, None]
-        pdet = np.where(hit_kind <= 1, pdet * ci ** c.grazing_exp, pdet)
+        ci = np.broadcast_to(np.clip(cos_inc, 0.05, 1.0)[:, None], hit_kind.shape)
+        # floor/ceiling at grazing incidence: the same detection and footprint law as walls (incidence from |sin e|)
+        graze = hit_kind <= 1
+        if (self.cfg.get("tilt") or {}).get("floor_grazing", True):
+            ci = np.where(hit_kind >= 3, np.clip(np.abs(np.sin(E)), 0.05, 1.0), ci)
+            graze = graze | (hit_kind >= 3)
+        pdet = np.where(graze, pdet * ci ** c.grazing_exp, pdet)
         pdet = np.where(hit_kind == 1, pdet * self.cfg.arena.net_detect_prob, pdet)
         pdet = np.where(np.isfinite(d) & (d <= c.max_range), pdet, 0.0)
         det = rng.random(pdet.shape) < pdet
         # grazing spread: zone footprint along an inclined wall
         tan_inc = np.sqrt(np.maximum(1 - ci ** 2, 0)) / ci
         dfin = np.where(np.isfinite(d), d, 0.0)
-        spread = np.where(hit_kind <= 1, np.minimum(dfin * tan_inc * self.zone / 2, 0.5), 0.0)
+        spread = np.where(graze, np.minimum(dfin * tan_inc * self.zone / 2, 0.5), 0.0)
         sigma = c.noise_a + c.noise_b * np.where(np.isfinite(d), d, 0) + spread / 2
         meas = np.where(det, d - spread / 2 + sigma * rng.normal(size=d.shape), np.nan)
         out = rng.random(d.shape) < c.outlier_p
@@ -170,7 +211,12 @@ class ToFRing:
         meas = np.where(meas > c.max_range, np.nan, meas)
         rows_m = meas.reshape(n, nb, self.nrows)
         med, rmin = _nan_median_min(rows_m)
-        return {"rows": rows_m, "med": med, "rowmin": rmin, "t": swarm.t, "idx": idx}
+        kind = np.where(np.isfinite(meas) & ~out, hit_kind, -1).reshape(n, nb, self.nrows)
+        floor_rows = np.sum(kind >= 3, axis=-1)
+        # kind: what each returned row hit (0 wall/pillar, 1 net, 2 low object or drone, 3 floor, 4 ceiling, -1 none
+        # or outlier); floor_rows: rows per column that returned the floor or ceiling
+        return {"rows": rows_m, "med": med, "rowmin": rmin, "t": swarm.t, "idx": idx,
+                "kind": kind, "floor_rows": floor_rows}
 
 
 def _nan_median_min(x):
