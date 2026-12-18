@@ -1,0 +1,17 @@
+name: nanoslam_icp
+description: NanoSLAM for mapping in the unknown area, ICP scan-to-map for localisation in the known area
+
+run:
+  seeds: 0-9
+  record: light
+
+swarm:
+  n_drones: 15
+
+loc:
+  method: hybrid
+  hybrid_known: icp_map
+  hybrid_unknown: nanoslam
+
+comms:
+  protocol: espnow_mesh

@@ -73,6 +73,7 @@ class Simulation:
         self.frames = []
         self.loc_err = []
         self.wall_time = 0.0
+        self.recorder = None
 
     # ------------------------------------------------------------------ setup
     def _start_layout(self, N):
@@ -224,6 +225,8 @@ class Simulation:
                             ag.map_update(sc["med"][k])
                     if do_map:
                         next_map = t + map_dt
+                    if self.recorder is not None and self.recorder.want_tof(t):
+                        self.recorder.tof(t, act, sc["med"])
             # UWB
             if self.uwb is not None and t >= next_uwb:
                 next_uwb += 1.0 / cfg.uwb.rate_hz
@@ -263,6 +266,8 @@ class Simulation:
                 for i in fl:
                     e = np.linalg.norm(self.agents[i].est[:2] - sw.p[i])
                     self.loc_err.append((t, int(i), float(e)))
+            if self.recorder is not None:
+                self.recorder.step(t)
             if s.record_replay and t >= next_rep:
                 next_rep += rep_dt
                 self._record_frame()

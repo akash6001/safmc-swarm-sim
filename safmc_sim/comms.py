@@ -76,6 +76,7 @@ class Network:
             self.associated[:] = False
             self.associated[: min(self.N, c.ap_max_clients)] = True
             self.associated[self.gcs] = True
+        self.recorder = None
         self.stats = {"sent": {}, "delivered": {}, "dropped_queue": 0, "airtime_s": 0.0,
                       "lat_sum": 0.0, "lat_n": 0, "pkt_tx": 0}
         self.rate = c.ap_rate_mbps if self.protocol == "wifi_ap" else c.phy_rate_mbps
@@ -145,8 +146,10 @@ class Network:
         q = self.queues[i]
         if len(q) >= self.c.queue_len:
             # drop the oldest non-critical message
-            q.popleft()
+            old = q.popleft()
             self.stats["dropped_queue"] += 1
+            if self.recorder is not None:
+                self.recorder.packet(m.t0, i, old.kind, old.size, 0, 0, "queue_drop")
         q.append(m)
 
     def receive(self, j, t):
@@ -277,11 +280,15 @@ class Network:
             if self.protocol != "wifi_ap" and not self.gcs_active:
                 rx = rx[rx != self.gcs]
         if len(rx) == 0:
+            if self.recorder is not None:
+                self.recorder.packet(t_done, i, m.kind, m.size, 0, 0)
             return
         ps = self._p_link(i, rx, a / nf, sent_air, active, dt) ** nf
         if self.protocol == "wifi_ap" and i != self.gcs:
             ps = 1 - (1 - ps) ** (1 + c.retries)
         ok = self.rng.random(len(rx)) < ps
+        if self.recorder is not None:
+            self.recorder.packet(t_done, i, m.kind, m.size, len(rx), int(ok.sum()))
         lat = 0.002
         for j in rx[ok]:
             self._arrive(int(j), m, t_done + lat)
