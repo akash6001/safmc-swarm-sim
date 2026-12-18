@@ -77,6 +77,7 @@ class Network:
             self.associated[: min(self.N, c.ap_max_clients)] = True
             self.associated[self.gcs] = True
         self.recorder = None
+        self.links = set()                     # drone pairs that heard each other since the last replay frame
         self.stats = {"sent": {}, "delivered": {}, "dropped_queue": 0, "airtime_s": 0.0,
                       "lat_sum": 0.0, "lat_n": 0, "pkt_tx": 0}
         self.rate = c.ap_rate_mbps if self.protocol == "wifi_ap" else c.phy_rate_mbps
@@ -291,6 +292,8 @@ class Network:
             self.recorder.packet(t_done, i, m.kind, m.size, len(rx), int(ok.sum()))
         lat = 0.002
         for j in rx[ok]:
+            if i < self.N and j < self.N:
+                self.links.add((min(int(i), int(j)), max(int(i), int(j))))
             self._arrive(int(j), m, t_done + lat)
 
     def _arrive(self, j, m, t):

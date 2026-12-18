@@ -319,7 +319,9 @@ class Simulation:
             "m": [MODE_CODES.get(a.mode, 1) for a in self.agents],
             "g": [None if a.goal is None else np.round(a.goal, 2).tolist() for a in self.agents],
             "b": np.round(sw.battery_frac(), 2).tolist(),
+            "l": sorted(self.net.links),
         })
+        self.net.links.clear()
 
     def results(self):
         cfg = self.cfg
