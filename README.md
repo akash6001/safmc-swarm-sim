@@ -104,7 +104,13 @@ python -m safmc_sim sweep --grid swarm.n_drones=10,15,20,25 --grid nav.speed=0.3
 python -m safmc_sim optimise --space nav.speed=0.25:0.9 --space avoid.d_stop=0.2:0.6 --budget 27
 python -m safmc_sim arena --seed 4 --png arena.png            # preview a random play field
 python -m safmc_sim show-config                               # every parameter, its default and source
+python -m safmc_sim compute --strategy zone_split --seeds 0-1  # ESP32 load, drops and latency per task
 ```
+
+Every drone's ESP32-S3 is simulated: localisation, planning, mapping, messages, AprilTag and
+NanoSLAM share its two cores, and work that doesn't fit makes the drone skip frames or act late
+(see docs/model.md, "Onboard compute"). `compute` shows where each strategy stands and which
+timings are worth measuring on the drone.
 
 A 10-minute, 25-drone mission takes about 80-95 s of CPU on one core. Use `--workers` to run
 seeds in parallel and `--fast` for lighter sensor rates while exploring. Confirm results at the
@@ -156,6 +162,7 @@ safmc_sim/            the simulator
   arena.py dynamics.py sensors.py mapping.py comms.py planning.py agent.py sim.py scoring.py
   loc/                localisation: odometry, NanoSLAM, MCL, AMCL, ICP to map, UWB, wall heading
   strategy_api.py workflow.py recorder.py metrics.py review.py writer.py ai.py replay.py stats.py
+  compute.py          onboard ESP32-S3 compute budget (tasks, costs, memory plan)
   experiment.py calibrate.py __main__.py
   validation/         flight data pipeline, model fit, flight replay, hold-out flights, report
   px4sitl/            PX4 SITL mode: quad physics, MAVLink bridge, failsafe scenarios
@@ -212,6 +219,4 @@ tests/                scoring, components, smoke, workflow, validation, px4sitl
 Each of these is being built separately and will come in as its own pull request:
 
 - **`radio-per-packet`:** radio loss simulated packet by packet instead of from averages.
-- **`compute-budget`:** the ESP32's compute budget for everything a strategy runs on the drone
-  (SLAM, localisation, frontier tracking, AprilTag detection, radio).
 - **`tof-tilt`:** drone tilt applied to the ToF ring, using the attitude seen in the PX4 logs.
