@@ -107,7 +107,7 @@ In every set, beacons arrive more often (0.90 → 0.95–0.97), latency rises by
 35 ms and airtime falls to a fifth. None of the score changes is clear on its own, but
 three of the four point the same way. The likely cause is event messages: bids, locks
 and target claims go out in bursts and relay storms that collide, so each transmission
-of a bid gets through 55–65 % of the time against 86 % in the analytic model. Run 20
+of a bid gets through 55–66 % of the time against 86 % in the analytic model. Run 20
 seeds or more before trusting a strategy ranking made with either radio.
 
 Wall time is about the same at 25 drones. Under `venue_stress.yaml` the packet model is
