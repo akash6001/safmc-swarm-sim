@@ -1,0 +1,8 @@
+# Drone error models fitted from the L-1 Vicon flights (python -m safmc_sim validate --refit).
+# Flight controllers in the data: FC1. Spreads are widened for the fleet; see validation report.
+# Use with:  --config configs/fitted/l1.yaml
+odom:
+  scale_mean: 0.0217
+  scale_sigma: 0.0423
+drone:
+  placement_yaw_sigma_deg: 4.752

@@ -176,15 +176,23 @@ def read_ulog(path):
     i0 = max(np.searchsorted(t, t_to) - 1, 0)
     i1 = min(np.searchsorted(t, t_ld), len(t) - 1)
     x0, y0 = x[i0], y[i0]
-    rec.update(air_s=round(float(t_ld - t_to), 2), ekf_fwd=round(float(x[i1] - x0), 3),
-               ekf_right=round(float(y[i1] - y0), 3), t_takeoff_log=float(t_to), t_land_log=float(t_ld))
+    # PX4's local frame is not aligned with the drone's nose at takeoff (no compass, yaw
+    # starts wherever the EKF put it). The laptop rotated each mission by the takeoff
+    # heading, so rotate PX4 positions back into the takeoff frame (x = nose, y = right).
+    h0 = float(lp["heading"][i0]) if "heading" in lp else 0.0
+    ch, shh = math.cos(h0), math.sin(h0)
+    rot = lambda dx, dy: (ch * dx + shh * dy, -shh * dx + ch * dy)
+    ef, er = rot(x[i1] - x0, y[i1] - y0)
+    rec.update(air_s=round(float(t_ld - t_to), 2), ekf_fwd=round(float(ef), 3), ekf_right=round(float(er), 3),
+               heading0_deg=round(math.degrees(h0), 2), t_takeoff_log=float(t_to), t_land_log=float(t_ld))
     ts = D.get("trajectory_setpoint")
     if ts is not None:
         sx, sy = ts["position[0]"], ts["position[1]"]
         ok = np.isfinite(sx) & np.isfinite(sy)
         if ok.any():
             k = np.argmax(np.hypot(sx[ok] - x0, sy[ok] - y0))
-            rec.update(sp_fwd=round(float(sx[ok][k] - x0), 3), sp_right=round(float(sy[ok][k] - y0), 3))
+            sf, sr = rot(sx[ok][k] - x0, sy[ok][k] - y0)
+            rec.update(sp_fwd=round(float(sf), 3), sp_right=round(float(sr), 3))
     for name, key in (("estimator_aid_src_optical_flow", "flow"), ("estimator_aid_src_ev_pos", "ev_pos")):
         a = D.get(name)
         if a is None:
@@ -216,7 +224,8 @@ def read_ulog(path):
         rec["gyro_bias_z_dps"] = round(math.degrees(float(sb["gyro_bias[2]"][-1])), 4)
     # 5 Hz estimate track from takeoff-2 s to landing+2 s, relative to the takeoff point
     tg = np.arange(t_to - 2.0, t_ld + 2.0, 1 / RESAMPLE_HZ)
-    track = np.column_stack([tg - t_to, np.interp(tg, t, x) - x0, np.interp(tg, t, y) - y0, -np.interp(tg, t, z)])
+    tf, trr = rot(np.interp(tg, t, x) - x0, np.interp(tg, t, y) - y0)
+    track = np.column_stack([tg - t_to, tf, trr, -np.interp(tg, t, z)])
     return rec, track
 
 
@@ -343,14 +352,14 @@ def build(vicon_dir, ulog_dir, out_dir, blocks_path=None, progress=print):
         f["match_cost"] = c if c is not None else ""
         l = logd.get(lg, {})
         f["fc"] = fc_name.get(l.get("sys_uuid", ""), "")
-        for key in ("ekf_fwd", "ekf_right", "sp_fwd", "sp_right", "flow_scale", "ev_ctrl", "air_s"):
+        for key in ("ekf_fwd", "ekf_right", "sp_fwd", "sp_right", "flow_scale", "ev_ctrl", "air_s", "heading0_deg"):
             f[f"log_{key}" if key == "air_s" else key] = l.get(key, "")
         f["day"] = f["local_time"][:10]
     os.makedirs(out_dir, exist_ok=True)
     fcols = ["flight_id", "local_time", "day", "subject", "session", "kind", "block", "method", "target",
              "air_s", "fwd", "right", "err_fwd", "err_right", "err_m", "start_x", "start_y", "land_x", "land_y",
              "start_yaw_deg", "land_yaw_deg", "zmax", "alt_med", "speed_med", "speed_p90", "rate_hz", "max_gap_s",
-             "log", "fc", "match_cost", "log_air_s", "ekf_fwd", "ekf_right", "sp_fwd", "sp_right", "flow_scale", "ev_ctrl"]
+             "log", "fc", "match_cost", "log_air_s", "ekf_fwd", "ekf_right", "sp_fwd", "sp_right", "heading0_deg", "flow_scale", "ev_ctrl"]
     _write(os.path.join(out_dir, "l1_flights.csv"), flights, fcols)
     # one row per PX4 log, for checking drone identity by hand
     fl_of_log = {lg: k for lg, (k, c) in match.items()}
@@ -369,6 +378,15 @@ def build(vicon_dir, ulog_dir, out_dir, blocks_path=None, progress=print):
                            block=f.get("block", ""), target=f.get("target", ""), match_cost=match.get(l["log"], ("", ""))[1],
                            note=l.get("note", "")))
     _write(os.path.join(out_dir, "l1_drone_ids.csv"), idrows, list(idrows[0]) if idrows else ["log"])
+    # every per-log number (estimator innovations, range noise, gyro bias...) for fitting
+    keys = []
+    for l in logs:
+        keys += [k for k in l if k not in keys and k not in ("t_takeoff_log", "t_land_log")]
+    for l in logs:
+        k = fl_of_log.get(l["log"])
+        l["vicon_flight"] = k if k is not None else ""
+        l["fc"] = fc_name.get(l.get("sys_uuid", ""), "")
+    _write(os.path.join(out_dir, "l1_logs.csv"), logs, keys + ["vicon_flight", "fc"])
     # tracks: Vicon truth (fwd/right/z from takeoff) and PX4 estimate, 5 Hz, takeoff-aligned
     arrs = {}
     tv = vic
