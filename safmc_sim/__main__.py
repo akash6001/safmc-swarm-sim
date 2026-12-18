@@ -9,12 +9,12 @@
   python -m safmc_sim show-config
 
 Workflow (see README "Simulation workflow")
-  python -m safmc_sim strategy list | check NAME | new NAME --spec spec.md [--retries 2] [--force]
+  python -m safmc_sim strategy list | check NAME | new NAME [--spec spec.md] [--ai] [--force]
   python -m safmc_sim record   --strategy NAME --swarm configs/swarm/default.yaml [--seeds 0-19] [--tag t]
   python -m safmc_sim results  [-n 20]
   python -m safmc_sim metrics  latest
   python -m safmc_sim compare  latest~1 latest
-  python -m safmc_sim review   latest [--baseline latest~1] [--no-ai]
+  python -m safmc_sim review   latest [--baseline latest~1] [--write-up FILE | --ai]
   python -m safmc_sim validate [--quick] [--tag t]
   python -m safmc_sim flights  build --vicon DIR --ulog DIR [--out validation/data]
 """
@@ -87,11 +87,12 @@ def main(argv=None):
     p = sub.add_parser("show-config")
     common(p)
     # ---- workflow commands
-    p = sub.add_parser("strategy", help="list, check or AI-write strategies")
+    p = sub.add_parser("strategy", help="list, check or start strategies")
     p.add_argument("action", choices=["list", "check", "new"])
     p.add_argument("name", nargs="?")
     p.add_argument("--spec", help="spec file (Markdown) for `new`")
-    p.add_argument("--retries", type=int, default=2)
+    p.add_argument("--ai", action="store_true", help="write strategy.py with the Claude API (needs a key)")
+    p.add_argument("--retries", type=int, default=2, help="with --ai: fix attempts after a failed check")
     p.add_argument("--force", action="store_true")
     p = sub.add_parser("record", help="run a strategy under a swarm config and record dated results")
     p.add_argument("--strategy", default=None)
@@ -109,10 +110,12 @@ def main(argv=None):
     p = sub.add_parser("compare", help="paired comparison of two results folders (B minus A)")
     p.add_argument("a")
     p.add_argument("b")
-    p = sub.add_parser("review", help="quantitative + AI qualitative review of a results folder")
+    p = sub.add_parser("review", help="metric tables, flags and written review of a results folder")
     p.add_argument("folder", nargs="?", default="latest")
     p.add_argument("--baseline", default=None)
-    p.add_argument("--no-ai", action="store_true")
+    p.add_argument("--write-up", default=None, metavar="FILE",
+                   help="attach a written review (the five fixed sections), e.g. from the review-run skill")
+    p.add_argument("--ai", action="store_true", help="write the review with the Claude API (needs a key)")
     p = sub.add_parser("validate", help="run the validation program and write a dated report")
     p.add_argument("--quick", action="store_true")
     p.add_argument("--tag", default="")
@@ -211,13 +214,25 @@ def _workflow(a):
             ok, msg = check(a.name)
             print(("OK: " if ok else "FAILED: ") + msg)
             return 0 if ok else 1
-        if not a.spec:
-            print("--spec FILE is required for `strategy new`")
+        spec = open(a.spec).read() if a.spec else None
+        if not a.ai:
+            from .writer import scaffold
+            try:
+                d = scaffold(a.name, spec, force=a.force)
+            except (FileExistsError, ValueError) as e:
+                print(f"error: {e}")
+                return 1
+            print(f"created {d}/ (spec.md, strategy.py from the template).\n"
+                  f"Next: write strategy.py (in Claude Code: /write-strategy {a.name}), "
+                  f"then `python -m safmc_sim strategy check {a.name}`.")
+            return 0
+        if spec is None:
+            print("--spec FILE is required with --ai")
             return 2
         from .ai import AIError
         from .writer import generate
         try:
-            d, ok, msg = generate(a.name, open(a.spec).read(), retries=a.retries, force=a.force)
+            d, ok, msg = generate(a.name, spec, retries=a.retries, force=a.force)
         except (AIError, FileExistsError, ValueError) as e:
             print(f"error: {e}")
             return 1
@@ -256,9 +271,19 @@ def _workflow(a):
         from .review import review
         f = W.resolve_results(a.folder)
         base = W.resolve_results(a.baseline) if a.baseline else None
-        path, _ = review(f, baseline=base, use_ai=not a.no_ai)
+        wu = None
+        if a.write_up:
+            wp = a.write_up if os.path.exists(a.write_up) else os.path.join(f, a.write_up)
+            wu = open(wp).read()
+        try:
+            path, out = review(f, baseline=base, use_ai=a.ai, write_up=wu)
+        except ValueError as e:
+            print(f"error: {e}")
+            return 1
         print(open(path).read())
         print(f"written to {path}")
+        if not out.get("qualitative"):
+            print(f"No written review yet. Context for the writer: {os.path.join(f, 'review_context.md')}")
         return 0
     if a.cmd == "validate":
         from .validation.runner import validate

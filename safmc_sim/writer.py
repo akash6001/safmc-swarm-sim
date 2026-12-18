@@ -1,7 +1,14 @@
-"""Write a strategy from a plain-language spec with the Claude API.
+"""Start a new strategy, and optionally write it with the Claude API.
 
-  python -m safmc_sim strategy new my_idea --spec my_idea.md
+  python -m safmc_sim strategy new my_idea [--spec my_idea.md]        # scaffold, no API needed
+  python -m safmc_sim strategy check my_idea                          # static check + smoke mission
+  python -m safmc_sim strategy new my_idea --spec my_idea.md --ai     # optional: API writes it
 
+Without --ai, `new` copies strategies/_template, names the class, and puts your spec (or the
+spec template) in spec.md. You, or Claude Code through the write-strategy skill
+(.claude/skills/write-strategy), then write strategy.py and run `check`.
+
+With --ai:
 1. builds a prompt from the strategy API (safmc_sim/strategy_api.py), one worked example
    (strategies/zone_split) and your spec
 2. writes strategies/<name>/strategy.py, spec.md and generation.json
@@ -9,7 +16,7 @@
    mission (10 drones, 90 s, light sensor rates) that must finish without an exception
 4. if a check fails, sends the error back and asks for a fix (up to --retries times)
 
-Always read the generated file before trusting results from it: the static check catches
+Always read a new strategy before trusting results from it: the static check catches
 accidental cheating, it is not a sandbox.
 """
 from __future__ import annotations
@@ -71,14 +78,36 @@ def check(name):
     return smoke_test(name)
 
 
-def generate(name, spec, retries=2, force=False, log=print, model=None):
-    from .ai import ask, model_id
-    if not re.fullmatch(r"[a-z][a-z0-9_]{1,40}", name):
+NAME_RE = r"[a-z][a-z0-9_]{1,40}"
+
+
+def _new_dir(name, force):
+    if not re.fullmatch(NAME_RE, name):
         raise ValueError("strategy name: lower case letters, digits and _ only, starting with a letter")
     d = SA.strategy_dir(name)
     if (d / "strategy.py").exists() and not force:
         raise FileExistsError(f"{d / 'strategy.py'} exists; use --force to replace it")
     d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def scaffold(name, spec=None, force=False):
+    """strategies/<name>/ from _template: class renamed, spec.md from `spec` or the template."""
+    d = _new_dir(name, force)
+    tpl = SA.STRATEGIES_DIR / "_template"
+    code = (tpl / "strategy.py").read_text()
+    cls = "".join(w.capitalize() for w in name.split("_")) + "Strategy"
+    code = re.sub(r"class \w+\(Strategy\):", f"class {cls}(Strategy):", code, count=1)
+    code = re.sub(r'(?m)^(\s+)name = "[^"]*"', rf'\1name = "{name}"', code, count=1)
+    (d / "strategy.py").write_text(code)
+    text = spec if spec is not None else (tpl / "spec.md").read_text().replace("<strategy name>", name)
+    (d / "spec.md").write_text(text if text.endswith("\n") else text + "\n")
+    return d
+
+
+def generate(name, spec, retries=2, force=False, log=print, model=None):
+    from .ai import ask, model_id
+    d = _new_dir(name, force)
     (d / "spec.md").write_text(spec if spec.endswith("\n") else spec + "\n")
     prompt = build_prompt(spec, name)
     gen = dict(name=name, created=dt.datetime.now().isoformat(timespec="seconds"), model=model or model_id(), attempts=[])

@@ -153,15 +153,83 @@ def test_record_layout(recorded):
     assert W.resolve_results("latest~1", str(root)) == a
 
 
-def test_review_no_ai_and_fake_ai(recorded, monkeypatch):
+GOOD_WRITE_UP = """## What happened
+Both runs finished without crashes.
+
+## Where points were lost
+Victims in the unknown area were not found.
+
+## Failure modes
+- None seen.
+
+## What to try next
+Raise nav.speed.
+
+## How sure this is
+Two seeds only.
+"""
+
+
+def test_review_without_key_then_write_up(recorded, monkeypatch):
+    import builtins
     from safmc_sim import metrics as M
     from safmc_sim.review import review
     root, a, b = recorded
-    path, out = review(b, baseline=a, use_ai=False, log=lambda *x: None)
+    real_import = builtins.__import__
+
+    def no_anthropic(name, *args, **kw):          # the default path must never need the SDK
+        if name == "anthropic":
+            raise ImportError("blocked in test")
+        return real_import(name, *args, **kw)
+    monkeypatch.setattr(builtins, "__import__", no_anthropic)
+    path, out = review(b, baseline=a, log=lambda *x: None)
     md = open(path).read()
     for m in M.METRICS:                               # every fixed metric, every review
         assert f"| {m.id} |" in md
     assert out["metrics_version"] == M.METRICS_VERSION and out["comparison"]
-    monkeypatch.setattr("safmc_sim.ai.ask", lambda *a, **k: ("## What happened\nFine.", {"model": "fake"}))
+    assert out["qualitative"] is None and "/review-run" in md
+    ctx = open(os.path.join(b, "review_context.md")).read()
+    assert "## What happened" in ctx and "<metrics" in ctx and "<comparison" in ctx
+    path, out = review(b, baseline=a, write_up=GOOD_WRITE_UP, log=lambda *x: None)
+    md = open(path).read()
+    assert "### What happened" in md and out["qualitative"]["source"] == "write-up"
+    assert md.index("## Qualitative review") < md.index("## Metrics")
+    path, out = review(b, log=lambda *x: None)        # regenerating keeps the write-up
+    assert "### How sure this is" in open(path).read() and out["qualitative"]["kept_from"]
+
+
+def test_review_rejects_bad_write_up(recorded):
+    from safmc_sim.review import check_write_up, review
+    root, a, b = recorded
+    assert check_write_up(GOOD_WRITE_UP) == []
+    bad = GOOD_WRITE_UP.replace("## Failure modes\n- None seen.\n\n", "")
+    assert check_write_up(bad)
+    assert check_write_up(GOOD_WRITE_UP.replace("Two seeds only.", ""))   # empty last section
+    with pytest.raises(ValueError):
+        review(b, write_up=bad, log=lambda *x: None)
+
+
+def test_review_with_fake_api(recorded, monkeypatch):
+    from safmc_sim.review import review
+    root, a, b = recorded
+    monkeypatch.setattr("safmc_sim.ai.ask", lambda *a, **k: (GOOD_WRITE_UP, {"model": "fake"}))
     path, out = review(b, use_ai=True, log=lambda *x: None)
-    assert "## What happened" in open(path).read() and out["ai"]["model"] == "fake"
+    assert "### What happened" in open(path).read()
+    assert out["qualitative"]["source"] == "api" and out["qualitative"]["model"] == "fake"
+
+
+def test_scaffold(tmp_path, monkeypatch):
+    import shutil
+    from safmc_sim import writer
+    shutil.copytree(SA.REPO_ROOT / "strategies" / "_template", tmp_path / "_template")
+    monkeypatch.setattr(SA, "STRATEGIES_DIR", tmp_path)
+    d = writer.scaffold("my_idea")
+    assert SA.strategy_class(d / "strategy.py").name == "my_idea"
+    assert SA.static_check(d / "strategy.py") == []
+    assert "# my_idea" in (d / "spec.md").read_text()
+    with pytest.raises(FileExistsError):
+        writer.scaffold("my_idea")
+    d = writer.scaffold("my_idea", spec="States: A, B", force=True)
+    assert (d / "spec.md").read_text() == "States: A, B\n"
+    with pytest.raises(ValueError):
+        writer.scaffold("Bad-Name")

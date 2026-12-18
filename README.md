@@ -192,8 +192,9 @@ for the per-drone logic. The whole setup you test, meaning strategy + localisati
 config file.
 
 ```
-# 1. describe the state machine in Markdown, let the AI write the strategy, check it
-python -m safmc_sim strategy new shared_zones --spec my_ideas/shared_zones.md
+# 1. describe the state machine in Markdown, then write and check the strategy
+python -m safmc_sim strategy new shared_zones --spec my_ideas/shared_zones.md   # scaffold from the template
+#    write strategies/shared_zones/strategy.py (by hand, or /write-strategy in Claude Code)
 python -m safmc_sim strategy check shared_zones          # static check + 90 s smoke mission
 python -m safmc_sim strategy list
 
@@ -202,7 +203,8 @@ python -m safmc_sim strategy list
 python -m safmc_sim record --strategy shared_zones --swarm configs/swarm/nanoslam_icp.yaml --seeds 0-19
 python -m safmc_sim results                              # dated folders, newest first
 
-# 4. review any time: fixed metric table + AI write-up (+ paired comparison with a baseline)
+# 4. review any time: fixed metric table + flags (+ paired comparison with a baseline),
+#    then the written review (/review-run in Claude Code)
 python -m safmc_sim review latest --baseline latest~1
 python -m safmc_sim compare latest~1 latest             # B minus A, 95 % CIs, Wilcoxon p
 python -m safmc_sim metrics latest
@@ -211,10 +213,9 @@ python -m safmc_sim metrics latest
 1. **Strategy.** `strategies/<name>/spec.md` is your description; `strategy.py` implements
    the hooks in `safmc_sim/strategy_api.py` (setup, roles, search, may_land, on_detect,
    on_message ...). Strategies only see what a drone would know (its estimated pose, its
-   map, received beacons). `strategy new` sends the API docs, a worked example and your
-   spec to Claude, writes `strategy.py`, runs the static check and a short smoke mission,
-   and sends any error back for a fix (2 retries). `generation.json` records the model,
-   attempts and checks. Read the generated file before trusting its results.
+   map, received beacons). `strategy new` copies the template and your spec; `strategy check`
+   runs the static check (no simulator truth, allowed imports only) and a short smoke
+   mission. Read a new strategy before trusting its results.
 2. **Swarm config.** YAML with any section of `config.py` plus `name`, `description` and
    `run` (seeds, record level, workers). Examples: `default.yaml` (20 drones),
    `nanoslam_icp.yaml` (NanoSLAM mapping + ICP to the shared map), `quick.yaml` (smoke run),
@@ -228,13 +229,28 @@ python -m safmc_sim metrics latest
    `tof.npz` (with `--record full`) and `replay.html`.
 4. **Review.** `review.md` / `review.json` in the same folder. The quantitative part is
    always the same 36 metrics (`safmc_sim/metrics.py`, `METRICS_VERSION`), so reviews can be
-   compared. The qualitative part is rule-based flags plus the AI's sections: what happened,
-   where points were lost, failure modes, what to try next, how sure. `--no-ai` skips the AI.
+   compared. The qualitative part is rule-based flags plus a written review with five fixed
+   sections: what happened, where points were lost, failure modes, what to try next, how
+   sure this is. `review` also writes `review_context.md` (the writing rules and all the run
+   data); a write-up is attached with `--write-up FILE`, which checks the five headings. A
+   written review survives re-running `review` (for example with another baseline).
 
-**AI setup.** `pip install anthropic`, then `ant auth login` (or set `ANTHROPIC_API_KEY` in
-your shell). Nothing else in the simulator needs it. The model defaults to
-`claude-sonnet-5-5`; set `SAFMC_AI_MODEL` to change it and `SAFMC_AI_EFFORT` for the effort
-level.
+**Using Claude Code (no API key).** The repo ships two project skills in `.claude/skills/`.
+Open the repo in Claude Code and they load by themselves:
+
+| skill | what it does |
+|---|---|
+| `/write-strategy` | turns your state-machine description into `strategies/<name>/`, runs `strategy check` until it passes, then a quick recorded run |
+| `/review-run` | runs `review` on a results folder (optionally against a baseline), reads `review_context.md` and the run files, writes `qualitative.md` in the five sections and attaches it |
+
+Examples: "/write-strategy two explorers map the unknown area while the rest wait at the
+door, then ..." or "/review-run latest against latest~1". The skills only call the CLI, so
+results are the same whoever runs them.
+
+**Optional: the Claude API.** `strategy new NAME --spec f.md --ai` and `review --ai` do the
+same jobs through the API, for scripts and batch runs. They need `pip install anthropic` and
+`ant auth login` (or `ANTHROPIC_API_KEY`); the model defaults to `claude-sonnet-5-5`
+(`SAFMC_AI_MODEL`, `SAFMC_AI_EFFORT` to change). Nothing else needs it.
 
 **How many seeds.** A configuration's score varies a lot from arena to arena. Compare
 configurations with `compare` on the same seeds (paired) and use 20 or more; the validation
@@ -333,7 +349,8 @@ safmc_sim/  config.py arena.py dynamics.py sensors.py mapping.py planning.py com
             strategy_api.py workflow.py recorder.py metrics.py stats.py review.py writer.py ai.py
             loc/ base.py icp.py pgo.py nanoslam.py mcl.py others.py manhattan.py
             validation/ flightlog.py fit.py l1_replay.py checks.py runner.py
-strategies/ one folder per strategy: spec.md + strategy.py (+ generation.json if AI-written)
+strategies/ one folder per strategy: spec.md + strategy.py (+ generation.json if written with --ai)
+.claude/skills/  Claude Code skills: write-strategy, review-run
 configs/    example overrides; swarm/ swarm configs; fitted/ models fitted from flight data
 validation/data/  processed L-1 flight data (see Flight data)
 results/    dated run records and validation reports (not committed)
