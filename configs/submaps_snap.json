@@ -1,4 +1,0 @@
-{
-  "loc": {"method": "nanoslam", "heading_snap": true},
-  "nanoslam": {"on_full": "submap", "max_poses": 128}
-}

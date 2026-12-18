@@ -55,6 +55,11 @@ class Swarm:
         self.yawL = S[:, 2].copy()
         self.dpsi = G.wrap(self.yawL - self.yaw)
         self.scale = rng.normal(o.scale_mean, o.scale_sigma, N)
+        # sideways axis reads its own scale (flow sensor and lens are not symmetric); drawn only when it
+        # varies between drones, so runs without it keep the same random stream
+        side_sig = getattr(o, "scale_side_sigma", 0.0)
+        side_mu = getattr(o, "scale_side_mean", 0.0)
+        self.scale_side = rng.normal(side_mu, side_sig, N) if side_sig > 0 else np.full(N, side_mu)
         self.gyro_bias = rng.normal(0, math.radians(o.gyro_bias_sigma_dps), N)
         self.vnoise = np.zeros((N, 2))
         self.vI = np.zeros((N, 2))
@@ -247,7 +252,9 @@ class Swarm:
         ok = self.dropout_until[idx] <= self.t
         self.flow_ok[idx] = ok
         # body-frame measured velocity -> PX4 local frame
-        vb = (1 + self.scale[idx])[:, None] * G.rotate(self.v[idx], -self.yaw[idx]) + self.vnoise[idx]
+        vb = (1 + self.scale[idx])[:, None] * G.rotate(self.v[idx], -self.yaw[idx])
+        vb[:, 1] *= 1 + self.scale_side[idx]
+        vb += self.vnoise[idx]
         vL_new = G.rotate(vb, self.yawL[idx])
         on_ground = self.z[idx] <= 0.02
         vL_new[on_ground] = 0.0

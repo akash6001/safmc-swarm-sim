@@ -80,7 +80,8 @@ DEFAULTS: dict[str, Any] = {
     "drone": {
         "radius": 0.13,            # collision radius (30 cm box max [booklet]) [assume]
         "flight_alt": 0.5,         # cruise altitude [lab: 0.5 m]; max 1.4 m [booklet]
-        "hover_endurance_s": 480.0,  # hover time to battery-critical [assume: MEASURE THIS]
+        "hover_endurance_s": 611.0,  # full-to-empty in the sim battery; lands at 0.92x = 562 s, the time to
+                                   # PX4 critical fitted from 49 flights [logs: flights battery]
         "endurance_spread": 0.05,  # per-pack variation (fraction)
         "speed_power_coeff": 0.05, # extra power fraction per (m/s)^2
         "battery_land_frac": 0.08, # PX4 critical-battery failsafe -> land in place
@@ -115,6 +116,8 @@ DEFAULTS: dict[str, Any] = {
     "odom": {  # PX4 EKF2 optical flow + rangefinder + gyro, no compass [urex 3.2.1]
         "scale_mean": 0.02,        # flow over-reads distance 2-3 % [urex 4.4]
         "scale_sigma": 0.01,
+        "scale_side_mean": 0.0,    # extra scale error on the sideways axis (drone 6: +5.5 % over forward)
+        "scale_side_sigma": 0.0,   # drone-to-drone spread of that extra; 0 = same for every drone
         "vel_noise": 0.02,         # coloured velocity noise std [m/s] (calibrated vs lab landing errors)
         "vel_noise_tau": 0.6,
         "gyro_bias_sigma_dps": 0.012,  # heading drift < 0.03 deg/s [urex 5.2]
