@@ -80,7 +80,8 @@ DEFAULTS: dict[str, Any] = {
     "drone": {
         "radius": 0.13,            # collision radius (30 cm box max [booklet]) [assume]
         "flight_alt": 0.5,         # cruise altitude [lab: 0.5 m]; max 1.4 m [booklet]
-        "hover_endurance_s": 480.0,  # hover time to battery-critical [assume: MEASURE THIS]
+        "hover_endurance_s": 611.0,  # full-to-empty in the sim battery; lands at 0.92x = 562 s, the time to
+                                   # PX4 critical fitted from 49 flights [logs: flights battery]
         "endurance_spread": 0.05,  # per-pack variation (fraction)
         "speed_power_coeff": 0.05, # extra power fraction per (m/s)^2
         "battery_land_frac": 0.08, # PX4 critical-battery failsafe -> land in place
