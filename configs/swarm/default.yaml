@@ -1,0 +1,25 @@
+# Swarm config: what to simulate (config sections) and how to run it (run:).
+# Any key from `python -m safmc_sim show-config` can go here. Keys you leave out
+# take the strategy's CONFIG value if it sets one, else the simulator default.
+name: default
+description: 15 drones, ESP-NOW mesh, hybrid localisation (AMCL in the known area, NanoSLAM beyond)
+
+run:
+  seeds: 0-9          # same seeds = same arenas and noise, so runs compare fairly
+  workers: 0          # 0 = all cores but one
+  record: light       # summary | light | full (full also stores every ToF scan, ~5x bigger)
+  fast: false         # true = lighter sensor rates for quick looks
+
+swarm:
+  n_drones: 15
+
+loc:
+  method: hybrid
+  hybrid_known: amcl
+  hybrid_unknown: nanoslam
+
+comms:
+  protocol: espnow_mesh
+
+sim:
+  mission_time_s: 600
