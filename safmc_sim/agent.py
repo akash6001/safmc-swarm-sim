@@ -932,7 +932,7 @@ class Agent:
             away = p + np.array([-1.5, -1.5]) if a.zone_index(p[None], -0.4)[0] >= 0 else p + np.array([0, -2.0])
             self._fly_to(away, t, self.cfg.nav.transit_speed)
             return True
-        self._land(t, "battery/deadline")
+        self._land(t, "battery" if remaining <= deadline else "deadline")
         self.mode = "battery_land"
         return True
 
