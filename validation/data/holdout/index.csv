@@ -1,0 +1,5 @@
+file,date,run,log_no,drone,vicon_object,method,target,duration_s,rows,l1_validation_use
+2026-12-15_8x8_15hz_run3_20261215_124245.csv,2026-12-15,8x8_15hz_run3_20261215_124245,,8,safmc_drone1,,rectangle 7.5x5.5 m,166.5,1689,not in l1_flights.csv
+2026-12-18_8x8_15hz_run65_20261218_174301.csv,2026-12-18,8x8_15hz_run65_20261218_174301,,8,safmc_drone1,MCL SLAM map,T2,42.7,244,in l1_flights.csv for context stats only (no fitted parameter)
+2026-12-18_8x8_15hz_run10_20261218_130742.csv,2026-12-18,8x8_15hz_run10_20261218_130742,137,6,safmc_drone2,"wall heading (EV yaw, EV_CTRL 8)",T1,43.9,216,in l1_flights.csv for context stats only (no fitted parameter)
+2026-12-18_8x8_15hz_run35_20261218_142833.csv,2026-12-18,8x8_15hz_run35_20261218_142833,,6,safmc_drone2,AMCL SLAM map,T1,43.9,231,in l1_flights.csv for context stats only (no fitted parameter)

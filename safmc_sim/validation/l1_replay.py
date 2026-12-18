@@ -139,6 +139,8 @@ def compare(cfg, data_dir, n_seeds=40, seed0=0, blocks=None, min_real=2):
     arena = vicon_room(cfg, data_dir)
     fl = load_flights(data_dir)
     fl = fl[(fl.kind == "go_to") & fl.target.notna()]
+    if "holdout" in fl:
+        fl = fl[fl.holdout.fillna(0).astype(int) == 0]   # tested on their own in holdout.py
     out = []
     for b in load_blocks(os.path.join(data_dir, "l1_blocks.csv")):
         if blocks and str(b["block"]) not in blocks:

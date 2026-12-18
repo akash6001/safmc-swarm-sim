@@ -2,7 +2,11 @@
 # Flight controllers in the data: FC1. Spreads are widened for the fleet; see validation report.
 # Use with:  --config configs/fitted/l1.yaml
 odom:
-  scale_mean: 0.0217
-  scale_sigma: 0.0423
+  scale_mean: -0.0019
+  scale_sigma: 0.0274
+  scale_side_mean: 0.0563
+  scale_side_sigma: 0.0563
+  vel_noise: 0.005
 drone:
-  placement_yaw_sigma_deg: 4.752
+  placement_yaw_sigma_deg: 4.797
+  turbulence_acc: 0.06
