@@ -3,3 +3,6 @@ scipy>=1.10
 matplotlib>=3.6   # only for `arena --png`
 pyyaml>=6         # optional: YAML config files
 pytest>=7         # optional: tests
+anthropic         # optional: AI review and strategy writer (`ant auth login` or ANTHROPIC_API_KEY)
+pyulog>=1.0       # optional: rebuild validation/data from PX4 logs
+pandas>=2         # optional: flight data tools and validation

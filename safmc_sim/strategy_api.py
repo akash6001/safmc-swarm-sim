@@ -411,6 +411,8 @@ def static_check(path):
                 probs.append(f"line {node.lineno}: private attribute '.{node.attr}' is not allowed")
         elif isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES:
             probs.append(f"line {node.lineno}: '{node.id}' is not allowed")
+    if probs:   # never import (and so run) a file that failed the checks above
+        return probs
     try:
         cls = strategy_class(path)
         roles_ok = isinstance(cls.PARAMS, dict) and isinstance(cls.CONFIG, dict)
