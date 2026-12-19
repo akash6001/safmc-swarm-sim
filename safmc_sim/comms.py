@@ -40,11 +40,12 @@ def sensitivity(rate):
 
 
 class Msg:
-    __slots__ = ("kind", "src", "origin", "seq", "size", "payload", "ttl", "t0")
+    __slots__ = ("kind", "src", "origin", "seq", "size", "payload", "ttl", "t0", "tr")
 
-    def __init__(self, kind, src, origin, seq, size, payload, ttl, t0):
+    def __init__(self, kind, src, origin, seq, size, payload, ttl, t0, tr=None):
         self.kind, self.src, self.origin, self.seq = kind, src, origin, seq
         self.size, self.payload, self.ttl, self.t0 = size, payload, ttl, t0
+        self.tr = tr                       # time the radio may first take it (packet model)
 
 
 class Network:
@@ -320,3 +321,14 @@ class Network:
         for k, s in self.stats["sent"].items():
             out[k] = self.stats["delivered"].get(k, 0) / max(s * max(self.N - 1, 1), 1)
         return out
+
+
+def make_network(cfg, arena, n_drones, rng):
+    """The radio selected by ``comms.model``: ``packet`` (radio.py) or ``analytic``."""
+    model = cfg.comms.get("model", "packet")
+    if model == "packet":
+        from .radio import PacketNetwork
+        return PacketNetwork(cfg, arena, n_drones, rng)
+    if model == "analytic":
+        return Network(cfg, arena, n_drones, rng)
+    raise ValueError(f"comms.model must be 'packet' or 'analytic', not {model!r}")

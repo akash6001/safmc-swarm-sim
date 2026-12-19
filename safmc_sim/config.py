@@ -247,6 +247,8 @@ DEFAULTS: dict[str, Any] = {
     "comms": {
         # espnow | espnow_mesh | wifi_ap | none
         "protocol": "espnow",
+        # packet: event-driven 802.11 CSMA/CA per frame (radio.py); analytic: per-tick airtime share (comms.py)
+        "model": "packet",
         "phy_rate_mbps": 1.0,      # ESP-NOW default PHY rate 1 Mbps [Espressif ESP-NOW docs]
         "payload_max": 250,        # ESP-NOW v1.0 (v2.0: 1470 B from IDF 5.4)
         "tx_power_dbm": 15.0,      # ESP32-S3 up to +21 dBm (11b) [ds]; 15 dBm practical
@@ -261,6 +263,14 @@ DEFAULTS: dict[str, Any] = {
         "noise_floor_dbm": -95.0,
         "interference_dbm": -95.0, # in-band interference level (venue, other teams) [assume]
         "ext_busy_frac": 0.10,     # airtime used by other 2.4 GHz traffic [assume]
+        "ext_burst_s": 0.0015,     # packet model: mean length of one sensed burst of that traffic (~1 Wi-Fi frame) [assume]
+        "ext_hidden_frac": 0.02,   # packet model: share of time a source we cannot sense adds noise [assume]
+        "ext_hidden_dbm": -85.0,   # packet model: its power at our receivers [assume]
+        "ext_hidden_burst_s": 0.002,
+        "fade_doppler_min_hz": 1.0,  # packet model: fading Doppler floor for static links (people moving) [assume]
+        "fade_update_s": 0.005,    # packet model: fading update step
+        "cw_min": None,            # packet model: None = PHY default (31 for 802.11b rates, 15 for OFDM)
+        "cw_max": 1023,
         "cs_threshold_dbm": -82.0, # 802.11 carrier sense
         "sir_db": 10.0,
         "overhead_bytes": 43, "preamble_us": 192.0,
