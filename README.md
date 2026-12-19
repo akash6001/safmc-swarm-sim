@@ -175,9 +175,10 @@ validation/reports/   committed validation reports
 experiments/          compare_localisation.py (built-in behaviours, common random numbers)
 docs/model.md         how everything is modelled, lab calibration, limitations, references
 docs/px4_sitl.md      PX4 SITL setup, scenarios and results
+docs/radio.md         the per-packet radio model, its checks and which settings are guesses
 px4_patches/          PX4 build script and the EKF2 flow-start patch for SITL
 .claude/skills/       Claude Code skills: write-strategy, review-run
-tests/                scoring, components, smoke, workflow, validation, px4sitl
+tests/                scoring, components, smoke, workflow, validation, px4sitl, compute, radio, tilt
 ```
 
 ## Known gaps
@@ -212,12 +213,10 @@ tests/                scoring, components, smoke, workflow, validation, px4sitl
   are optimistic. Sideways go-to flights land worse in the sim than in reality (0.26 m against
   0.12-0.14 m, 3 real flights per block). See the latest report.
 - **Simplifications.** Flight is planar at one height, which matches the plan to fly every drone
-  at the same height to avoid each other's downwash. The ToF ring stays level, while the real
-  drones tilt up to about 2.7° (99 % of the time). Markers always decode once the pixel and blur
+  at the same height to avoid each other's downwash. Markers always decode once the pixel and blur
   limits are met.
-
-## In progress on other branches
-
-Each of these is being built separately and will come in as its own pull request:
-
-- **`tof-tilt`:** drone tilt applied to the ToF ring, using the attitude seen in the PX4 logs.
+- **ToF floor.** The ToF ring tilts with the drone (fitted from drone 6's PX4 logs). The floor never
+  returns and doesn't hide the wall behind it, as in drone 8's recorded 8x8 frames, where no zone
+  returned the floor. Whether that comes from a shiny floor or sensors pitched up is not known, and a
+  matte competition floor could behave differently (`tilt.floor_detect: block`). See
+  validation/reports/2026-12-19_tof_floor.md.
