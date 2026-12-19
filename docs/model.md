@@ -59,9 +59,13 @@ and what is left out. Every default in `safmc_sim/config.py` is tagged with its 
 * **Body tilt** (`tilt`): the ring tilts with the drone. Tilt = atan(thrust acceleration / g)
   plus attitude noise (0.22 deg, 0.375 s) and a per-flight steady lean (0.5 deg per axis), fitted
   from 54 PX4 flights of drone 6 (`validation/data/tilt_fit.json`). Each zone's elevation follows the
-  tilt, so the lowest row can see the floor (and an optional `ceiling_height`). Floor returns
-  use the wall grazing-incidence law (`floor_grazing`). See
-  `validation/reports/2026-12-18_tof_tilt.md`.
+  tilt. The floor never returns and does not hide the wall behind it (`floor_detect: pass`):
+  in 39 recorded drone 8 flights (~250k 8x8 frames at 0.49 m) no zone returned the floor, not even
+  the bottom row (19.7 deg down, floor 1.25-1.7 m out), which reads walls about as often as the
+  middle rows. `block`, `grazing` (the 18 Dec model) and `full` are kept for comparison; an
+  optional `ceiling_height` gives ceiling returns. `python -m safmc_sim.validation.tof_rows`
+  flies all 8 rows in the Vicon room for this check. See `validation/reports/2026-12-18_tof_tilt.md`
+  and `validation/reports/2026-12-19_tof_floor.md`.
 * **Camera + AprilTag**: OV2640 at 320 x 240 (drone 8 calibration fx = 186.84). A tag
   decodes when its foreshortened short side is at least 10.3 px x quad_decimate, plus
   1.5 px per pixel of motion blur. This threshold was fitted to your tag-range numbers
