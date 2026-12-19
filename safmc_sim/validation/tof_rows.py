@@ -32,6 +32,7 @@ import copy
 import json
 import math
 import os
+import warnings
 
 import numpy as np
 
@@ -114,8 +115,9 @@ def measure(cfg, n=6):
             c_all += ok.shape[0]
             row_val += ok.sum(axis=0)
             mid = np.where(ok[:, 2:6], rows[:, 2:6], np.nan)
-            with np.errstate(all="ignore"):
-                med = np.nanmedian(mid, axis=1) if np.isfinite(mid).any() else np.full(len(mid), np.nan)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)      # all-NaN columns
+                med = np.nanmedian(mid, axis=1)
             s_none += int((~(med <= cfg.tof.slam_cutoff)).sum())
             bot = ok[:, 7]
             b_val += int(bot.sum())
