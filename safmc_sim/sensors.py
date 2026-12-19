@@ -14,6 +14,9 @@ ToF ring [urex 3.2.2, Fig D.2; ds DS13754]
   toward point lower (floor hits move into range) and the opposite side points higher (ceiling, if
   set). The zone's horizontal direction is kept (error ~ th * sin(e), < 0.5 deg). The firmware does
   not correct for tilt: the SLAM column is still the median of the slant ranges.
+  Floor (tilt.floor_detect): by default the floor neither returns nor hides the wall behind it.
+  Drone 8's recorded 8x8 frames hold no floor return, even in the bottom row (19.7 deg down), which
+  reads walls about as often as the middle rows [validation/reports/2026-12-19_tof_floor.md].
 
 Camera (OV2640, 320x240, fx = 186.84 px) + AprilTag 36h11
   A tag is decoded when its foreshortened short side in pixels exceeds
