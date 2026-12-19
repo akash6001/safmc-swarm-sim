@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from safmc_sim import geometry as G
-from safmc_sim.arena import Arena, _zones
+from safmc_sim.arena import Arena, Wall, _zones
 from safmc_sim.config import make_config
 from safmc_sim.dynamics import AIR, Swarm
 from safmc_sim.sensors import ToFRing
@@ -100,9 +100,10 @@ def _floor_returns(cfg, tilt_deg, ceiling=None):
 
 
 def test_tilt_brings_floor_into_range():
-    cfg = _cfg()
+    # geometry check with a floor that returns (the default "pass" floor never does)
+    cfg = _cfg(floor_detect="grazing")
     level = _floor_returns(cfg, 0.0)
-    tilted = _floor_returns(_cfg(), 8.0)
+    tilted = _floor_returns(_cfg(floor_detect="grazing"), 8.0)
     # level at 0.5 m: lowest used row (-8.4 deg) meets the floor ~3.6 m out, the median row pair never
     assert np.all(np.isnan(level["med"]) | (level["med"] > cfg.tof.slam_cutoff))
     # tipped 8 deg forward: the front columns see the floor well inside the SLAM cut-off
@@ -127,11 +128,11 @@ def test_ceiling_returns_when_set():
 
 
 def test_floor_grazing_lowers_floor_detection():
-    # the floor is hit at a few degrees of incidence, so with floor_grazing it is detected like a wall seen edge-on
+    # the floor is hit at a few degrees of incidence, so with "grazing" it is detected like a wall seen edge-on
     def count(grazing):
         n = 0
         for s in range(20):
-            cfg = _cfg(floor_grazing=grazing)
+            cfg = _cfg(floor_detect="grazing" if grazing else "full")
             a = 9.81 * math.tan(math.radians(4.0))
             arena, sw = _hovering(cfg, acc=(a, 0.0))
             cfg.tof.outlier_p = 0.0
@@ -183,3 +184,102 @@ def test_ulog_lite_reads_topics_and_params(tmp_path):
     assert np.allclose(d["x"], [1.5, 3.0])
     assert np.allclose(d["v[1]"], [-1, -2])
     assert log.params["MPC_TILTMAX_AIR"] == pytest.approx(45.0)
+
+
+# ---- floor model from the flight data (validation/reports/2026-12-19_tof_floor.md)
+
+def test_row_elevations_match_the_real_ring():
+    """45 deg over 8 rows: the real bottom row points 19.7 deg down and meets the floor ~1.45 m out at 0.49 m;
+    the lowest row the firmware uses (row 5) points 8.4 deg down."""
+    cfg = make_config()
+    cfg.tof.rows_used = list(range(8))
+    e = np.degrees(ToFRing(cfg).row_elev)
+    assert np.allclose(e, [19.69, 14.06, 8.44, 2.81, -2.81, -8.44, -14.06, -19.69], atol=0.01)
+    h = 0.49 + 0.028
+    assert h / math.tan(math.radians(-e[7])) == pytest.approx(1.45, abs=0.02)
+    assert h / math.tan(math.radians(-e[5])) == pytest.approx(3.49, abs=0.02)
+    assert np.allclose(np.degrees(ToFRing(make_config()).row_elev), e[2:6])     # default rows 2-5
+
+
+def _walled(cfg, wall_x, tilt_deg, rows=tuple(range(8))):
+    """Hovering drone tipped tilt_deg toward a wall wall_x metres in front of it."""
+    a = Arena(W=20.0, H=20.0, y_band=0.0, y_unknown=99, x_known=99, door=(0, 0),
+              walls=[Wall(10.0 + wall_x, 0.5, 10.0 + wall_x, 19.5, 0.05)], nets=[],
+              pillars=np.zeros((0, 4)), targets=[], zones=_zones(), prior_walls=[],
+              marker=dict(cfg.arena.marker), pillar_base_h=0.15, wall_h=2.0).finalize()
+    sw = Swarm(cfg, a, np.array([[10.0, 10.0, 0.0]]), np.random.default_rng(1))
+    sw.phase[:] = AIR
+    sw.yaw[:] = 0.0
+    sw.z[:] = 0.49
+    sw.acc[:] = (9.81 * math.tan(math.radians(tilt_deg)), 0.0)
+    cfg.tof.outlier_p = 0.0
+    cfg.tof.rows_used = list(rows)
+    ring = ToFRing(cfg)
+    front = np.abs(G.wrap(ring.beam_ang)) < math.radians(20)
+    return ring, a, sw, front
+
+
+def test_default_floor_neither_returns_nor_hides_the_wall():
+    """Flights: no floor returns, and the bottom row reads walls like the middle rows."""
+    cfg = _cfg()
+    assert cfg.tilt.floor_detect == "pass"
+    ring, arena, sw, front = _walled(cfg, 2.5, 4.0)    # bottom row now 23.7 deg down: floor 1.2 m, wall 2.5 m
+    kinds, bottom = [], []
+    for s in range(20):
+        sc = ring.scan(arena, sw, np.array([0]), np.random.default_rng(s))
+        kinds.append(sc["kind"][0])
+        bottom.append(sc["rows"][0, front, 7])
+    kinds, bottom = np.array(kinds), np.array(bottom)
+    assert not np.any(kinds >= 3)
+    ok = np.isfinite(bottom)
+    assert ok.mean() > 0.5
+    # slant range to the wall, not the floor 1.2 m out
+    assert np.all(bottom[ok] > 2.3)
+
+
+def test_block_floor_hides_the_wall_without_returning():
+    cfg = _cfg(floor_detect="block")
+    ring, arena, sw, front = _walled(cfg, 2.5, 4.0)
+    for s in range(10):
+        sc = ring.scan(arena, sw, np.array([0]), np.random.default_rng(s))
+        assert not np.any(sc["kind"] >= 3)
+        assert np.all(np.isnan(sc["rows"][0, front, 7]))              # floor first: nothing comes back
+        assert np.isfinite(sc["rows"][0, front, 3]).any()            # middle row still sees the wall
+
+
+def test_grazing_floor_returns_where_the_flights_saw_none():
+    """The 18 Dec model: the bottom row returns the floor in about half its frames; the flights in none."""
+    cfg = _cfg(floor_detect="grazing")
+    ring, arena, sw, front = _walled(cfg, 3.0, 0.0)
+    n = 0
+    for s in range(20):
+        sc = ring.scan(arena, sw, np.array([0]), np.random.default_rng(s))
+        n += int((sc["kind"][0, front, 7] == 3).sum())
+    assert n > 0.3 * 20 * front.sum()
+
+
+def test_legacy_floor_grazing_switch_and_bad_mode():
+    from safmc_sim.sensors import floor_detect_mode
+    assert floor_detect_mode(_cfg(floor_grazing=True)) == "grazing"
+    assert floor_detect_mode(_cfg(floor_grazing=False)) == "full"
+    assert floor_detect_mode(_cfg(floor_detect="block", floor_grazing=True)) == "block"
+    with pytest.raises(ValueError):
+        floor_detect_mode(_cfg(floor_detect="mirror"))
+
+
+def test_tilt_does_not_change_the_slam_column_much_with_the_default_floor():
+    """With a pass floor, 4 deg of tilt toward a 2.5 m wall leaves the firmware median within a few cm."""
+    meds = {}
+    for tilt in (0.0, 4.0):
+        ring, arena, sw, front = _walled(_cfg(), 2.0, tilt, rows=(2, 3, 4, 5))
+        m = [ring.scan(arena, sw, np.array([0]), np.random.default_rng(s))["med"][0, front] for s in range(20)]
+        meds[tilt] = np.nanmedian(np.array(m))
+    assert abs(meds[4.0] - meds[0.0]) < 0.05
+
+
+def test_tof_rows_validation_runs():
+    from safmc_sim.validation import tof_rows
+    res = tof_rows.measure(make_config(), n=1)
+    assert res["bottom_floor"] == 0.0
+    rv = res["row_valid"]
+    assert rv[7] > 0.7 * np.mean(rv[3:5])           # bottom row returns about as often as the middle rows
