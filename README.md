@@ -159,7 +159,7 @@ same PX4 logs.
 ```
 safmc_sim/            the simulator
   config.py           every parameter with its default and source tag
-  arena.py dynamics.py sensors.py mapping.py comms.py planning.py agent.py sim.py scoring.py
+  arena.py dynamics.py sensors.py mapping.py comms.py radio.py planning.py agent.py sim.py scoring.py
   loc/                localisation: odometry, NanoSLAM, MCL, AMCL, ICP to map, UWB, wall heading
   strategy_api.py workflow.py recorder.py metrics.py review.py writer.py ai.py replay.py stats.py
   compute.py          onboard ESP32-S3 compute budget (tasks, costs, memory plan)
@@ -200,8 +200,10 @@ tests/                scoring, components, smoke, workflow, validation, px4sitl
   room is no longer available, so further flights are measured by tape: fly a marked 5 m
   course forward and sideways with PX4 logging on and measure each landing's offset from the
   target. That gives a drone's flow scale per axis and its landing spread, not its hover drift.
-- **Not modelled yet.** Bursty radio loss (Todo W-3, part of the `radio-per-packet` work), the
-  S-1 failsafe as a lost drone (on hold), runaways from scan matching against a distorted SLAM
+- **Radio not measured.** Radio loss is simulated frame by frame, with bursts (Todo W-3), but the
+  flight logs hold no radio data, so its channel settings are literature values and guesses
+  (docs/radio.md lists which).
+- **Not modelled yet.** The S-1 failsafe as a lost drone (on hold), runaways from scan matching against a distorted SLAM
   map, and NDT (`icp_map` stands in).
 - **Known differences from the real flights.** The sim accepts sequential ICP matches more often
   than the lab rectangle did (73 % against 55-65 %). The lab had people and furniture, which the
@@ -218,5 +220,4 @@ tests/                scoring, components, smoke, workflow, validation, px4sitl
 
 Each of these is being built separately and will come in as its own pull request:
 
-- **`radio-per-packet`:** radio loss simulated packet by packet instead of from averages.
 - **`tof-tilt`:** drone tilt applied to the ToF ring, using the attitude seen in the PX4 logs.

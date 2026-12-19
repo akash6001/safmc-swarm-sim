@@ -15,7 +15,7 @@ import numpy as np
 from . import arena as AR
 from . import geometry as G
 from .agent import Agent, MODE_CODES
-from .comms import Network
+from .comms import make_network
 from .config import Cfg
 from .dynamics import AIR, CRASHED, LANDED, LANDING, TAKEOFF, WAIT, PHASE_NAMES, Swarm
 from .loc import LocContext, make_localiser
@@ -47,7 +47,7 @@ class Simulation:
         self.footprint = Footprint(cfg, self.cam)
         self.uwb = UWB(cfg) if cfg.uwb.enabled else None
         self.ctx = LocContext(cfg, self.arena, self.tof)
-        self.net = Network(cfg, self.arena, N, r_comm)
+        self.net = make_network(cfg, self.arena, N, r_comm)
         kn0 = Knowledge(self.arena.W, self.arena.H, cfg.map.search_res)
         self.planner = GridPlanner(kn0.ny, kn0.nx, kn0.res, kn0.ox, kn0.oy)
         self.t = 0.0

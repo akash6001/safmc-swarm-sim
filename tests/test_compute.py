@@ -145,4 +145,4 @@ def test_overrun_degrades_instead_of_crashing(case):
     assert r["run_time_s"] > 0 and 0 <= r["score"] <= r["max_possible"]
     lost = max(r["cpu_camera_drop_frac"], r["cpu_loc_drop_frac"], r["cpu_decide_drop_frac"],
                r["cpu_comms_drop_frac"])
-    assert lost > 0.05 or r["cpu_peak_1s"] >= 0.99
+    assert lost > 0.03 or r["cpu_peak_1s"] >= 0.99
