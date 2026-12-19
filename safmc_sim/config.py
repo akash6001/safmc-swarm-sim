@@ -149,8 +149,20 @@ DEFAULTS: dict[str, Any] = {
         "trim_sigma_deg": 0.5,     # steady lean per flight, each body axis [PX4 logs: sd 0.53 roll / 0.47 pitch];
                                    # may be partly IMU level-calibration bias, so 0 is a fair lower bound
         "ceiling_height": None,    # m above the floor; None = no ceiling within ToF range [assume]
-        "floor_grazing": True,     # floor/ceiling returns follow the wall grazing law (detection * cos(inc)^k,
-                                   # footprint spread); False = full detection like a wall seen head-on [assume]
+        # What a zone does when its centre ray meets the floor before anything else. Flight data (drone 8,
+        # 39 --record-tof runs, ~250k 8x8 frames at 0.49 m): no floor returns at all, and the bottom row, whose
+        # centre is 19.7 deg down (floor 1.25-1.7 m out), reads walls about as often as the other rows. The
+        # floor neither returns nor hides the wall [validation/reports/2026-12-19_tof_floor.md]:
+        #   "pass"    no return, and the zone sees what is beyond, as if there were no floor (fits the flights;
+        #             same as a mirror-like floor at grazing incidence or a ring pitched up)
+        #   "block"   no return, and the wall behind is hidden (a dark, matte floor; the bottom row would then
+        #             return 3x less often than the middle rows, which the flights do not show)
+        #   "grazing" the wall grazing law, detection * |sin e|^k (the 18 Dec model; the bottom row would
+        #             return the floor in about half of all frames)
+        #   "full"    detected like a wall seen head-on (also the ceiling)
+        "floor_detect": "pass",
+        "floor_grazing": None,     # old switch, read only when floor_detect is left at "pass": true = grazing,
+                                   # false = full
     },
     "camera": {  # OV2640 on XIAO ESP32S3 Sense, AprilTag 36h11 [lab 7 Dec]
         "enabled": True,
