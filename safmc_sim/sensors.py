@@ -14,6 +14,9 @@ ToF ring [urex 3.2.2, Fig D.2; ds DS13754]
   toward point lower (floor hits move into range) and the opposite side points higher (ceiling, if
   set). The zone's horizontal direction is kept (error ~ th * sin(e), < 0.5 deg). The firmware does
   not correct for tilt: the SLAM column is still the median of the slant ranges.
+  Floor (tilt.floor_detect): by default the floor neither returns nor hides the wall behind it.
+  Drone 8's recorded 8x8 frames hold no floor return, even in the bottom row (19.7 deg down), which
+  reads walls about as often as the middle rows [validation/reports/2026-12-19_tof_floor.md].
 
 Camera (OV2640, 320x240, fx = 186.84 px) + AprilTag 36h11
   A tag is decoded when its foreshortened short side in pixels exceeds
@@ -170,14 +173,16 @@ class ToFRing:
         # floor and ceiling (zone centre ray); t is horizontal distance
         zc_r = np.repeat(zc, nb)
         ceil = (self.cfg.get("tilt") or {}).get("ceiling_height")
+        fmode = floor_detect_mode(self.cfg)
         with np.errstate(divide="ignore"):
             for r in range(self.nrows):
                 e = E[:, r]
-                down = e < -1e-6
-                tf = np.where(down, zc_r / np.tan(np.where(down, -e, 1.0)), np.inf)
-                better = tf < rows[:, r]
-                rows[better, r] = tf[better]
-                hit_kind[better, r] = 3
+                if fmode != "pass":      # "pass": the floor neither returns nor hides what is behind it
+                    down = e < -1e-6
+                    tf = np.where(down, zc_r / np.tan(np.where(down, -e, 1.0)), np.inf)
+                    better = tf < rows[:, r]
+                    rows[better, r] = tf[better]
+                    hit_kind[better, r] = 3
                 if ceil is not None:
                     up = e > 1e-6
                     tc = np.where(up, np.maximum(ceil - zc_r, 0.0) / np.tan(np.where(up, e, 1.0)), np.inf)
@@ -191,12 +196,17 @@ class ToFRing:
         ramp = np.clip((d - c.p_full_range) / max(c.max_range - c.p_full_range, 1e-6), 0, 1)
         pdet = pmax - (pmax - p0) * ramp
         ci = np.broadcast_to(np.clip(cos_inc, 0.05, 1.0)[:, None], hit_kind.shape)
-        # floor/ceiling at grazing incidence: the same detection and footprint law as walls (incidence from |sin e|)
+        # floor and ceiling hits: a "grazing" floor and the ceiling (no flight data) follow the wall grazing law,
+        # incidence from |sin e|; "full" detects both like a wall seen head-on; a "block" floor never returns
         graze = hit_kind <= 1
-        if (self.cfg.get("tilt") or {}).get("floor_grazing", True):
-            ci = np.where(hit_kind >= 3, np.clip(np.abs(np.sin(E)), 0.05, 1.0), ci)
-            graze = graze | (hit_kind >= 3)
+        if fmode != "full":
+            graze = graze | (hit_kind == 4)
+        if fmode == "grazing":
+            graze = graze | (hit_kind == 3)
+        ci = np.where(graze & (hit_kind >= 3), np.clip(np.abs(np.sin(E)), 0.05, 1.0), ci)
         pdet = np.where(graze, pdet * ci ** c.grazing_exp, pdet)
+        if fmode == "block":
+            pdet = np.where(hit_kind == 3, 0.0, pdet)
         pdet = np.where(hit_kind == 1, pdet * self.cfg.arena.net_detect_prob, pdet)
         pdet = np.where(np.isfinite(d) & (d <= c.max_range), pdet, 0.0)
         det = rng.random(pdet.shape) < pdet
@@ -217,6 +227,25 @@ class ToFRing:
         # or outlier); floor_rows: rows per column that returned the floor or ceiling
         return {"rows": rows_m, "med": med, "rowmin": rmin, "t": swarm.t, "idx": idx,
                 "kind": kind, "floor_rows": floor_rows}
+
+
+FLOOR_DETECT_MODES = ("pass", "block", "grazing", "full")
+
+
+def floor_detect_mode(cfg):
+    """tilt.floor_detect: pass (default, fits the flight data), block, grazing or full (see config.py).
+
+    The older boolean tilt.floor_grazing is still read when a config sets it and leaves floor_detect at its
+    default: true -> grazing, false -> full.
+    """
+    t = cfg.get("tilt") or {}
+    mode = t.get("floor_detect") or "pass"
+    legacy = t.get("floor_grazing")
+    if legacy is not None and mode == "pass":
+        mode = "grazing" if legacy else "full"
+    if mode not in FLOOR_DETECT_MODES:
+        raise ValueError(f"tilt.floor_detect must be one of {FLOOR_DETECT_MODES}, not {mode!r}")
+    return mode
 
 
 def _nan_median_min(x):
