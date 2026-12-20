@@ -47,8 +47,8 @@ and what is left out. Every default in `safmc_sim/config.py` is tagged with its 
 * Battery: hover endurance with per-pack spread, a speed-dependent draw and the
   critical-battery land failsafe. A drone lands after about 562 s of hover, the time to PX4's
   critical level fitted from 49 flights' battery logs (see "Hover endurance" below).
-* Collisions: walls, pillars, netting and drone-to-drone contact (a probability of
-  bringing both down). The touch-down slide is included [lab: PX4 slides up to ~3 s].
+* Collisions: walls, pillars, netting and drone-to-drone contact (`drone.crash_on_contact_p`,
+  the chance that one contact brings both down, rolled once when two drones first touch). The touch-down slide is included [lab: PX4 slides up to ~3 s].
 
 ## Sensors: `sensors.py`
 * **ToF ring**: 8 x VL53L5CX, 8 x 8 zones, rows 2-5. A zone sees a low object (marker,
@@ -98,7 +98,14 @@ Each drone builds its own 0.1 m log-odds grid from its ToF columns at its *estim
 pose, seeded weakly with the prior map. ToF hits near broadcast teammate positions are
 not marked as walls. A 0.2 m team grid holds free, occupied and "searched" cells
 (floor inside the camera's tag-decoding footprint, with line of sight on the drone's
-own map). Teammates' changes are merged as a grow-only set union [urex 5.6].
+own map). Drones share the cells of their own map that changed [urex 5.6]. A drone's own
+observations always win; for cells it has not seen itself it counts its teammates'
+reports, and a cell is a wall while at least as many reports say wall as free. So one
+teammate's stray wall (its localisation error, or another drone seen as an obstacle) is
+cleared once more teammates report the cell free. The planner (8-connected Dijkstra on
+this grid) keeps walls inflated by the drone radius plus `nav.wall_margin`; when no route
+keeps that clearance it may pass through the clearance band at a high cost, and a goal
+behind wall cells counts as unreachable (`fly_to` returns False).
 
 ## Radio: `radio.py` and `comms.py` (`comms.model`, `comms.protocol`)
 * Model (`comms.model`): `packet` (default) simulates every frame with 802.11 CSMA/CA
