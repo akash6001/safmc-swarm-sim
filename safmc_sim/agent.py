@@ -1103,6 +1103,10 @@ class Agent:
         av = self.cfg.avoid
         pos = self.est[:2]
         carrot = np.asarray(carrot, float)
+        # doorway give-way rule first, so the ToF layer below still stops or repels the
+        # yield move (it used to come last and could push a drone into a wall)
+        if self.cfg.nav.doorway_rule:
+            carrot = self._doorway(carrot, pos)
         new, spd, blocked = reactive(carrot, pos, self.est[2], self.rowmin, self.sim.tof.beam_ang, av, speed)
         self.work["beam"] += 64
         if blocked:
@@ -1124,9 +1128,6 @@ class Agent:
         if nb:
             self.work["beam"] += 4 * len(nb)
             new = inter_drone(new, pos, np.array(nb), av)
-        # doorway give-way rule
-        if self.cfg.nav.doorway_rule:
-            new = self._doorway(new, pos)
         if yaw_w is None:
             dv = new - pos
             yaw_w = math.atan2(dv[1], dv[0]) if np.linalg.norm(dv) > 0.15 else None
