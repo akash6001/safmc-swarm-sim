@@ -140,3 +140,21 @@ def test_contact_crash_is_rolled_once_per_contact():
                 break
         crashes += bool(sw.down)
     assert 0.4 < crashes / trials < 0.6
+
+
+def test_relaxed_cost_squeezes_through_band_but_not_walls():
+    st = np.full((50, 50), FREE, np.int8)
+    st[25, :] = OCC
+    st[25, 24:27] = FREE                        # 0.6 m gap: narrower than the inflated clearance
+    P, cost, blocked, occ = _planner(st, infl=3)
+    start, goal = np.array([5.0, 2.0]), np.array([5.0, 8.0])
+    dist, pred = P.distances(cost, start, occ=occ)
+    assert P.path_to(pred, goal, start, blocked, dist=dist, occ=occ) is None
+    rc = P.relaxed_cost(cost, occ)
+    rdist, rpred = P.distances(rc, start, occ=occ)
+    path = P.path_to(rpred, goal, start, occ, dist=rdist, occ=occ)
+    assert path is not None and not _crosses_occ(P, path, occ)
+    st[25, 24:27] = OCC                         # gap closed: still unreachable
+    P, cost, blocked, occ = _planner(st, infl=3)
+    rdist, rpred = P.distances(P.relaxed_cost(cost, occ), start, occ=occ)
+    assert P.path_to(rpred, goal, start, occ, dist=rdist, occ=occ) is None
