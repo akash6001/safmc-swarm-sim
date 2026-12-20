@@ -78,8 +78,20 @@ class GridPlanner:
         self._occ = occ
         return cost, blocked
 
-    def distances(self, cost, start_p):
-        """Dijkstra from start. Returns (dist (ny,nx), predecessors)."""
+    @staticmethod
+    def relaxed_cost(cost, occ, band_cost=50.0):
+        """Copy of a cost map where inflated (blocked but not occupied) cells cost band_cost,
+        for when no route keeps the full clearance. Occupied cells stay closed."""
+        c = cost.copy()
+        c[(c >= BIG) & ~occ] = band_cost
+        return c
+
+    def distances(self, cost, start_p, occ=None):
+        """Dijkstra from start. Returns (dist (ny,nx), predecessors).
+
+        occ: the occupied mask the cost map was built from. Pass it: the planner is shared
+        by all drones, so the mask kept from the last cost_map call may be another drone's."""
+        occ_all = self._occ if occ is None else occ
         i, j = self.cell(start_p)
         if cost[i, j] >= BIG:
             # start inside the inflation band: open nearby inflated (not occupied) cells
@@ -87,7 +99,7 @@ class GridPlanner:
             r = 3
             i0, i1, j0, j1 = max(0, i - r), min(self.ny, i + r + 1), max(0, j - r), min(self.nx, j + r + 1)
             sub = cost[i0:i1, j0:j1]
-            occ = self._occ[i0:i1, j0:j1]
+            occ = occ_all[i0:i1, j0:j1]
             sub[(sub >= BIG) & ~occ] = 20.0
         c = cost.ravel()
         self.mat.data = self.lens * 0.5 * (c[self.rows] + c[self.cols])
@@ -97,10 +109,22 @@ class GridPlanner:
         d[d >= BIG / 10] = np.inf
         return d, pred
 
-    def path_to(self, pred, goal_p, start_p, blocked=None):
+    def path_to(self, pred, goal_p, start_p, blocked=None, dist=None, occ=None):
         """Walk the predecessor tree from the goal back to its root (the cell the
-        distances were computed from) and prepend the current start position."""
+        distances were computed from) and prepend the current start position.
+
+        With dist given, returns None when the goal cannot be reached without crossing a
+        blocked cell. Blocked cells have a large but finite cost, so the predecessor tree
+        reaches every cell, and without this check the path would go through walls. A goal
+        inside the inflation band (but not on an occupied cell) is reached through the
+        nearest reachable cell within 0.6 m that has a straight line to it free of
+        occupied cells (occ)."""
         gi, gj = self.cell(goal_p)
+        if dist is not None and not np.isfinite(dist[gi, gj]):
+            alt = self._goal_escape(dist, occ, goal_p, gi, gj)
+            if alt is None:
+                return None
+            gi, gj = alt
         g = gi * self.nx + gj
         cells = [g]
         k = g
@@ -120,6 +144,29 @@ class GridPlanner:
         if blocked is not None:
             pts = self.shortcut(pts, blocked)
         return pts
+
+    def _goal_escape(self, dist, occ, goal_p, gi, gj, r=3):
+        if occ is not None and occ[gi, gj]:
+            return None
+        i0, i1, j0, j1 = max(0, gi - r), min(self.ny, gi + r + 1), max(0, gj - r), min(self.nx, gj + r + 1)
+        sub = dist[i0:i1, j0:j1]
+        ii, jj = np.nonzero(np.isfinite(sub))
+        if len(ii) == 0:
+            return None
+        ii, jj = ii + i0, jj + j0
+        C = self.center(ii * self.nx + jj)
+        g = np.asarray(goal_p, float)
+        order = np.argsort(dist[ii, jj] + 5.0 * np.linalg.norm(C - g, axis=1))
+        for k in order:
+            if occ is not None:
+                s = np.linspace(0.0, 1.0, 8)[:, None]
+                P = C[k][None] + s * (g - C[k])[None]
+                pj = np.clip(np.floor((P[:, 0] - self.ox) / self.res).astype(int), 0, self.nx - 1)
+                pi = np.clip(np.floor((P[:, 1] - self.oy) / self.res).astype(int), 0, self.ny - 1)
+                if occ[pi, pj].any():
+                    continue
+            return int(ii[k]), int(jj[k])
+        return None
 
     def shortcut(self, pts, blocked, window=40, ns=24):
         """Greedy line-of-sight string pulling (vectorised over candidate end points)."""

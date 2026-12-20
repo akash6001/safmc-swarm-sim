@@ -93,7 +93,7 @@ DEFAULTS: dict[str, Any] = {
         "touchdown_slide_big_p": 0.05,  # probability of a big slide (sigma x4)
         "landed_height": 0.08,
         "body_height": 0.08,
-        "crash_on_contact_p": 0.8,  # drone-drone contact -> both go down
+        "crash_on_contact_p": 0.8,  # chance that one drone-drone contact brings both down (rolled once per contact)
         "wall_contact_margin": 0.02,
         "placement_pos_sigma": 0.03,   # hand placement in Start Area [assume]
         "placement_yaw_sigma_deg": 2.0,  # [lab: 16 deg error once crashed a flight]
