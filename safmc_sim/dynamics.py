@@ -36,6 +36,7 @@ class Swarm:
         self.cfg = cfg
         self.arena = arena
         self.rng = rng
+        self._contact_pairs = set()     # drone pairs touching on the previous step
         N = len(start_poses_assumed)
         self.N = N
         d, o, px = cfg.drone, cfg.odom, cfg.px4
@@ -350,15 +351,22 @@ class Swarm:
         for j in idx[out & ~hit]:
             self.crash(j, "left field (net)")
         idx = np.nonzero(self.airborne & (self.z > 0.05))[0]
+        touching = set()
         if len(idx) > 1:
             P = self.p[idx]
             D = np.linalg.norm(P[:, None, :] - P[None, :, :], axis=2)
             iu = np.triu_indices(len(idx), 1)
             close = D[iu] < 2 * d.radius
             for a, b in zip(iu[0][close], iu[1][close]):
-                ia, ib = idx[a], idx[b]
+                ia, ib = int(idx[a]), int(idx[b])
                 if abs(self.z[ia] - self.z[ib]) > d.body_height * 2:
+                    continue
+                touching.add((ia, ib))
+                # crash_on_contact_p is the chance per contact, so roll once when a pair
+                # first touches, not again on every physics step while they overlap
+                if (ia, ib) in self._contact_pairs:
                     continue
                 if rng.random() < d.crash_on_contact_p:
                     self.crash(ia, "drone-drone collision")
                     self.crash(ib, "drone-drone collision")
+        self._contact_pairs = touching

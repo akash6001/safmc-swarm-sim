@@ -17,7 +17,7 @@ Make a folder strategies/<name>/ with:
   strategy.py  a module that defines exactly one subclass of Strategy, named Strategy
                or any name ending in "Strategy"
 
-    from safmc_sim.strategy_api import Strategy, ZONE_SEARCH_STATES
+    from safmc_sim.strategy_api import Strategy
 
     class ZoneSplitStrategy(Strategy):
         name = "zone_split"
@@ -71,7 +71,8 @@ DroneAPI (what one drone knows and can do)
   drone.frontier_goal(rect=None, shared=True) -> (x, y) | None
                         best unsearched spot by gain / travel cost; rect limits the search area;
                         shared=False ignores teammates' goals (individual frontier)
-  drone.is_free(p)      True if the drone's own map says p is free (not wall, not unknown)
+  drone.is_free(p)      True if the drone's map (its own plus teammates' shared cells) says p is
+                        free floor (False for a wall or for unknown space)
   Commands (call at most one per tick):
   drone.fly_to(p, speed=None) -> bool   plan around known walls and fly; False if unreachable
   drone.coverage(region="all"|"known"|"unknown"|rect)   built-in coverage-frontier search
@@ -104,6 +105,8 @@ import sys
 from pathlib import Path
 
 import numpy as np
+
+from .mapping import FREE
 
 ROLES = ("explorer", "searcher", "reporter")
 ALLOWED_IMPORTS = {"math", "numpy", "collections", "dataclasses", "typing", "itertools", "functools", "heapq",
@@ -195,13 +198,16 @@ class World:
         x0, y0, x1, y1 = rect
         n = max(1, int(n))
         w, h = x1 - x0, y1 - y0
-        nx = max(1, int(round(math.sqrt(n * w / max(h, 1e-6)))))
+        nx = max(1, min(n, int(round(math.sqrt(n * w / max(h, 1e-6))))))
         ny = max(1, int(math.ceil(n / nx)))
         cells = []
         for j in range(ny):
-            for i in range(nx):
-                cells.append((x0 + i * w / nx, y0 + j * h / ny, x0 + (i + 1) * w / nx, y0 + (j + 1) * h / ny))
-        return cells[:max(n, 1)] if len(cells) >= n else cells
+            # the last row takes the cells left over, stretched across the full width,
+            # so the n cells always cover the whole rectangle
+            k = nx if j < ny - 1 else n - nx * (ny - 1)
+            for i in range(k):
+                cells.append((x0 + i * w / k, y0 + j * h / ny, x0 + (i + 1) * w / k, y0 + (j + 1) * h / ny))
+        return cells
 
 
 class DroneAPI:
@@ -281,7 +287,7 @@ class DroneAPI:
     def is_free(self, p):
         a = self._agent
         i, j = a.kn.cell(np.asarray(p, float)[None])
-        return int(a.kn.state[i[0], j[0]]) == 0
+        return int(a.kn.state[i[0], j[0]]) == FREE
 
     # ---- commands
     def fly_to(self, p, speed=None):

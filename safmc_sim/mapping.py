@@ -6,8 +6,12 @@ Each drone keeps
   * a coarse knowledge grid (0.2 m) = own + teammates' shared cells, used by the planner:
       state 0 unknown / 1 free / 2 occupied, plus "searched" = floor area that has been
       inside the camera's tag-decoding footprint (what actually finds victims).
-Sharing sends only cells that changed since the last share (grow-only, order independent),
-the "set-union" merge proposed in the UREx design [urex 5.6].
+Sharing sends only the cells of the drone's own map that changed since the last share
+(the delta sharing of the UREx design [urex 5.6]). A drone's own observations always win.
+For cells it has not observed itself, it counts its teammates' reports: a cell is occupied
+while at least as many reports say occupied as say free, so one teammate's stray "wall"
+(its localisation error, or another drone seen as an obstacle) is cleared once more
+teammates report the cell free, instead of staying in every map for the rest of the run.
 """
 from __future__ import annotations
 
@@ -104,6 +108,9 @@ class Knowledge:
         self.searched = np.zeros((self.ny, self.nx), bool)
         self.dirty_state = np.zeros((self.ny, self.nx), bool)
         self.dirty_search = np.zeros((self.ny, self.nx), bool)
+        self.own = np.zeros((self.ny, self.nx), bool)          # cells this drone has observed itself
+        self.votes_occ = np.zeros((self.ny, self.nx), np.int16)   # teammates' reports per cell
+        self.votes_free = np.zeros((self.ny, self.nx), np.int16)
         xs = self.ox + (np.arange(self.nx) + 0.5) * res
         ys = self.oy + (np.arange(self.ny) + 0.5) * res
         self.X, self.Y = np.meshgrid(xs, ys)
@@ -132,7 +139,9 @@ class Knowledge:
         new = np.where(occ_b, OCC, np.where(free_b, FREE, UNKNOWN)).astype(np.int8)
         # own observations override (so occupied cells, e.g. a misplaced prior wall or a
         # teammate seen as an obstacle, are cleared by repeated free evidence)
-        upd = (new != UNKNOWN) & (new != self.state)
+        seen = new != UNKNOWN
+        self.own |= seen
+        upd = seen & (new != self.state)
         self.dirty_state |= upd
         self.state[upd] = new[upd]
 
@@ -153,9 +162,18 @@ class Knowledge:
         return out
 
     def merge_delta(self, free_idx, occ_idx, srch_idx):
+        """Add a teammate's delta. Cells this drone observed itself keep its own value; the
+        rest follow the teammates' reports (occupied wins ties)."""
+        free_idx = np.asarray(free_idx, np.int64)
+        occ_idx = np.asarray(occ_idx, np.int64)
+        vo = self.votes_occ.ravel()
+        vf = self.votes_free.ravel()
+        np.add.at(vf, free_idx, 1)
+        np.add.at(vo, occ_idx, 1)
+        idx = np.unique(np.concatenate([free_idx, occ_idx]))
+        idx = idx[~self.own.ravel()[idx]]
         s = self.state.ravel()
-        s[free_idx[s[free_idx] == UNKNOWN]] = FREE
-        s[occ_idx] = OCC
+        s[idx] = np.where(vo[idx] >= vf[idx], OCC, FREE).astype(np.int8)
         self.searched.ravel()[srch_idx] = True
 
     @staticmethod

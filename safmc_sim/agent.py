@@ -65,6 +65,9 @@ class Agent:
         self.next_replan = 0.0
         self.cost_cache_t = -1e9
         self.cost = None
+        self.cost_occ = None
+        self.task_unreach_t = None      # since when the current task's spot has had no route
+        self.unreachable = {}           # task key -> time until which this drone skips it
         self.blocked = None
         self.dist = None
         self.lanes = []
@@ -79,6 +82,7 @@ class Agent:
         self.out_msgs = deque()
         self.report_zone = None
         self.report_slot = None
+        self.report_alt = None          # (zone, spot) used when the drone's own slot has no route
         self.wf_state = "forward"
         self.wf_side = 1 if (i % 2 == 0) else -1
         self.wf_pref = None
@@ -301,7 +305,19 @@ class Agent:
                 self.approach_t = t
                 self._approach(t)
                 return
-            self._fly_to(spot, t, self.cfg.nav.transit_speed, face=self.task["pos"] if np.linalg.norm(self.est[:2] - spot) < 1.2 else None)
+            if self._fly_to(spot, t, self.cfg.nav.transit_speed, face=self.task["pos"] if np.linalg.norm(self.est[:2] - spot) < 1.2 else None):
+                self.task_unreach_t = None
+                return
+            # no route to the landing spot in this drone's map: wait a few seconds for the map
+            # to change, then give the task up for a while so a teammate can take it
+            if self.task_unreach_t is None:
+                self.task_unreach_t = t
+            if t - self.task_unreach_t > 4.0:
+                self.unreachable[self.task["key"]] = t + 30.0
+                self.task_unreach_t = None
+                self._drop_task()
+            else:
+                self._hold(t)
             return
         self.mode = "search"
         self._search(t)
@@ -667,7 +683,7 @@ class Agent:
         cur_bid = 0.0
         for tk in tasks:
             key = tk["key"]
-            if key in self.done:
+            if key in self.done or self.unreachable.get(key, -1.0) > t:
                 continue
             lk = self.locks.get(key)
             if lk is not None and lk != self.i:
@@ -730,6 +746,7 @@ class Agent:
             if self.locks.get(key) == self.i:
                 del self.locks[key]
         self.task = None
+        self.task_unreach_t = None
         self.path = None
         self.goal = None
         if self.mode in ("goto_task", "approach"):
@@ -924,6 +941,8 @@ class Agent:
         o = self.cfg.tasks.report_slot_m
         offs = [np.array([-o, -o]), np.array([o, o]), np.array([o, -o])]
         spot = c + offs[self.report_slot % 3]
+        if self.report_alt is not None and self.report_alt[0] == self.report_zone:
+            spot = self.report_alt[1]
         self.mode = "report"
         if np.linalg.norm(self.est[:2] - spot) < 0.15:
             if self.approach_t is None or self.goal_kind != "report":
@@ -933,8 +952,34 @@ class Agent:
                 self._land(t, "report")
             self._send_setpoint(spot, None, 0.2)
             return True
-        self._fly_to(spot, t, self.cfg.nav.transit_speed)
+        if not self._fly_to(spot, t, self.cfg.nav.transit_speed):
+            # no route to this slot in the drone's map: use the closest reachable spot in the box
+            alt = self._reachable_spot_in_zone(self.report_zone, avoid=[c + offs[k] for k in range(3) if k != self.report_slot % 3])
+            if alt is not None and not np.allclose(alt, spot):
+                self.report_alt = (self.report_zone, alt)
+                self.approach_t = None
+                self._fly_to(alt, t, self.cfg.nav.transit_speed)
+            else:
+                self._hold(t)
         return True
+
+    def _reachable_spot_in_zone(self, z, avoid=()):
+        """Closest spot inside reporting zone z that this drone can reach in its map, at least
+        0.35 m from the other reporters' slots, or None."""
+        self._ensure_dist(self.sim.t, force=True)
+        lab, x0, y0, x1, y1 = self.sim.arena.zones[z]
+        m = self.cfg.drone.radius + 0.12
+        xs = np.linspace(x0 + m, x1 - m, 7)
+        ys = np.linspace(y0 + m, y1 - m, 7)
+        C = np.array([(x, y) for x in xs for y in ys])
+        if len(avoid):
+            C = C[np.min(np.linalg.norm(C[:, None, :] - np.array(avoid)[None], axis=2), axis=1) >= 0.35]
+        i, j = self.kn.cell(C)
+        d = self.dist[i, j]
+        ok = np.isfinite(d)
+        if not ok.any():
+            return None
+        return C[ok][int(np.argmin(d[ok]))]
 
     def _battery_or_deadline(self, t):
         sw = self.sim.swarm
@@ -945,29 +990,53 @@ class Agent:
         need = cfgt.battery_reserve_s
         if self.task is not None:
             need += self._travel(self.task["spot"]) * 0.5
-        if lim > need:
-            return False
-        if self.mode in ("approach", "goto_task") and self.task is not None and lim > 8.0:
-            return False
-        if self.role == "reporter" and self.mode == "report" and lim > 6.0:
-            return False
-        # land here unless inside a reporting zone or the doorway
         a = self.sim.arena
         p = self.est[:2]
-        bad = a.zone_index(p[None], -0.4)[0] >= 0 or np.linalg.norm(p - a.doorway_center()) < 1.5
-        if bad and lim > 5.0:
-            away = p + np.array([-1.5, -1.5]) if a.zone_index(p[None], -0.4)[0] >= 0 else p + np.array([0, -2.0])
-            self._fly_to(away, t, self.cfg.nav.transit_speed)
-            return True
+        reporting = self.role == "reporter" and self.mode == "report"
+        # a drone that is not reporting must not end the mission in a reporting box (-4 each),
+        # so it starts leaving early enough to fly out of the 2 x 2 m box
+        in_zone = (not reporting) and a.zone_index(p[None], -0.4)[0] >= 0
+        if in_zone:
+            need += 3.0 / max(self.cfg.nav.transit_speed, 0.1)
+        if lim > need:
+            return False
+        if self.mode in ("approach", "goto_task") and self.task is not None and lim > 8.0 and not in_zone:
+            return False
+        if reporting and lim > 6.0:
+            return False
+        # land here unless inside a reporting zone or the doorway
+        near_door = np.linalg.norm(p - a.doorway_center()) < 1.5
+        if (in_zone or near_door) and lim > 2.0:
+            away = self._zone_exit_point(p) if in_zone else p + np.array([0, -2.0])
+            if away is not None and self._fly_to(away, t, self.cfg.nav.transit_speed):
+                return True
         self._land(t, "battery" if remaining <= deadline else "deadline")
         self.mode = "battery_land"
         return True
+
+    def _zone_exit_point(self, p):
+        """Nearest point at least 0.5 m outside every reporting zone that is not a wall in
+        this drone's map and has a route (or None)."""
+        a = self.sim.arena
+        ang = np.linspace(0, 2 * math.pi, 16, endpoint=False)
+        C = np.vstack([p + r * np.column_stack([np.cos(ang), np.sin(ang)]) for r in np.arange(0.6, 3.01, 0.3)])
+        C = C[a.in_field(C) & (a.zone_index(C, -0.5) < 0)]
+        if len(C) == 0:
+            return None
+        self._ensure_dist(self.sim.t)
+        i, j = self.kn.cell(C)
+        ok = (self.kn.state[i, j] != OCC) & np.isfinite(self.dist[i, j])
+        if not ok.any():
+            return None
+        C, d = C[ok], self.dist[i[ok], j[ok]]
+        return C[int(np.argmin(d))]
 
     # ================================================================ motion
     def _ensure_dist(self, t, force=False):
         if self.cost is None or t - self.cost_cache_t > 1.0:
             infl = int(math.ceil((self.cfg.drone.radius + self.cfg.nav.wall_margin) / self.kn.res - 0.25))
             self.cost, self.blocked = self.sim.planner.cost_map(self.kn.state, infl, self.cfg.nav.unknown_cost)
+            self.cost_occ = self.kn.state == OCC      # this drone's mask (the planner is shared)
             n_occ = int(np.count_nonzero(self.kn.state == OCC))
             self.work["dilate"] += n_occ * (2 * infl + 1) ** 2
             self.work["edt"] += self.kn.state.size
@@ -978,11 +1047,21 @@ class Agent:
                  and np.linalg.norm(self.est[:2] - self.dist_origin) < 0.3)
         if (force and not fresh) or self.dist is None or t >= self.next_replan:
             self.dist_t = t
-            self.dist, self.pred = self.sim.planner.distances(self.cost, self.est[:2])
+            self.dist, self.pred = self.sim.planner.distances(self.cost, self.est[:2], occ=self.cost_occ)
             self.work["dijkstra"] += self.kn.state.size
             self.dist_origin = self.est[:2].copy()
             self.next_replan = t + self.cfg.strategy.replan_s
             self._plan_cost_counter = getattr(self, "_plan_cost_counter", 0) + 1
+
+    def _relaxed_dist(self, t):
+        """Distances where the clearance band around walls is passable at a high cost and
+        only wall cells are closed. Cached with the normal distances."""
+        if getattr(self, "rdist_t", None) != self.dist_t:
+            cost = self.sim.planner.relaxed_cost(self.cost, self.cost_occ)
+            self.rdist, self.rpred = self.sim.planner.distances(cost, self.est[:2], occ=self.cost_occ)
+            self.work["dijkstra"] += self.kn.state.size
+            self.rdist_t = self.dist_t
+        return self.rdist, self.rpred
 
     def _fly_to(self, goal, t, speed, face=None, direct=False):
         """Plan (if needed) and command a carrot setpoint. Returns False if unreachable."""
@@ -996,7 +1075,12 @@ class Agent:
                     or t >= self.next_replan)
             if need:
                 self._ensure_dist(t, force=True)
-                path = self.sim.planner.path_to(self.pred, goal, pos, self.blocked)
+                path = self.sim.planner.path_to(self.pred, goal, pos, self.blocked, dist=self.dist, occ=self.cost_occ)
+                if path is None:
+                    # no route that keeps the full wall clearance: allow squeezing through the
+                    # clearance band (never through a wall cell) before calling it unreachable
+                    rdist, rpred = self._relaxed_dist(t)
+                    path = self.sim.planner.path_to(rpred, goal, pos, self.cost_occ, dist=rdist, occ=self.cost_occ)
                 self.work["los"] += 24 * 40 if path is None else 24 * len(path) * 4
                 if path is None:
                     return False
@@ -1019,6 +1103,10 @@ class Agent:
         av = self.cfg.avoid
         pos = self.est[:2]
         carrot = np.asarray(carrot, float)
+        # doorway give-way rule first, so the ToF layer below still stops or repels the
+        # yield move (it used to come last and could push a drone into a wall)
+        if self.cfg.nav.doorway_rule:
+            carrot = self._doorway(carrot, pos)
         new, spd, blocked = reactive(carrot, pos, self.est[2], self.rowmin, self.sim.tof.beam_ang, av, speed)
         self.work["beam"] += 64
         if blocked:
@@ -1040,9 +1128,6 @@ class Agent:
         if nb:
             self.work["beam"] += 4 * len(nb)
             new = inter_drone(new, pos, np.array(nb), av)
-        # doorway give-way rule
-        if self.cfg.nav.doorway_rule:
-            new = self._doorway(new, pos)
         if yaw_w is None:
             dv = new - pos
             yaw_w = math.atan2(dv[1], dv[0]) if np.linalg.norm(dv) > 0.15 else None
