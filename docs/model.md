@@ -56,6 +56,9 @@ and what is left out. Every default in `safmc_sim/config.py` is tagged with its 
   ring looks over close low objects. Range noise, grazing-incidence spread, a detection
   probability falling with range, outliers and netting returns are modelled. The
   firmware column is the median of rows 2-5 with a 2.5 m "no target" cut [urex 3.3.2].
+  The map uses the drone's full column rule (`map.column: firmware`): 0.3-2.5 m, at least two of
+  rows 2-5 valid and within 10 cm of each other, otherwise the column is dropped. See
+  `validation/reports/2026-12-25_tof_map_column.md`.
 * **Body tilt** (`tilt`): the ring tilts with the drone. Tilt = atan(thrust acceleration / g)
   plus attitude noise (0.22 deg, 0.375 s) and a per-flight steady lean (0.5 deg per axis), fitted
   from 54 PX4 flights of drone 6 (`validation/data/tilt_fit.json`). Each zone's elevation follows the

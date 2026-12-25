@@ -247,8 +247,12 @@ tests/                scoring, components, smoke, workflow, validation, px4sitl,
 - **Simplifications.** Flight is planar at one height, which matches the plan to fly every drone
   at the same height to avoid each other's downwash. Markers always decode once the pixel and blur
   limits are met.
-- **ToF floor.** The ToF ring tilts with the drone (fitted from drone 6's PX4 logs). The floor never
-  returns and doesn't hide the wall behind it, as in drone 8's recorded 8x8 frames, where no zone
-  returned the floor. Whether that comes from a shiny floor or sensors pitched up is not known, and a
-  matte competition floor could behave differently (`tilt.floor_detect: block`). See
-  validation/reports/2026-12-19_tof_floor.md.
+- **ToF floor.** Drone 8's recorded 8x8 frames hold no floor return in any row, so in the sim the
+  floor sends nothing back and doesn't hide the wall behind it. Why the real floor is silent is not
+  known (a shiny floor or sensors pitched up would both fit), so a matte competition floor could
+  differ. The effect should be small, because the map uses the drone's own column rule: rows 2-5
+  only, at least two of them within 10 cm of each other, nothing past 2.5 m. Only the lowest of
+  those rows meets the floor near that range (about 3.3 m out when level, closer when tilted), so
+  the floor alone can't draw a wall. `map.column: any_row` gives the looser map used before 25 Dec.
+  Localisation in the sim still takes the median of whichever of rows 2-5 return within 2.5 m. See
+  validation/reports/2026-12-19_tof_floor.md and validation/reports/2026-12-25_tof_map_column.md.
