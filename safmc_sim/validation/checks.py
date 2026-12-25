@@ -2,7 +2,8 @@
 
 booklet_examples   the two worked scoring examples in booklet section 3.4 must score 22 and 18
 run_checks         fly a few full missions with a probe attached and check that no drone passed
-                   through a wall, flew above the altitude limit or kept flying on an empty battery,
+                   through a wall or ran its battery flat in the air, that the set flight height is
+                   within the limit (the sim holds height exactly, so only the setting can break it),
                    that the run kept to 10 min, that take-offs form at most 2 groups no more than
                    10 s wide, that the score is between 0 and the arena's maximum, and that the same
                    seed gives the same result twice
@@ -15,7 +16,7 @@ import numpy as np
 
 from .. import geometry as G
 from ..config import make_config
-from ..dynamics import AIR
+from ..dynamics import AIR, CRASHED
 
 
 def _check(name, ok, detail, kind="check"):
@@ -62,13 +63,11 @@ def booklet_examples():
 class Probe:
     """Attached in place of the recorder: watches true states every sim step."""
 
-    def __init__(self, sim, z_max):
-        self.sim, self.z_max = sim, z_max
+    def __init__(self, sim):
+        self.sim = sim
         sw = sim.swarm
         self.prev = sw.p[:, :2].copy()
         self.wall_cross = []
-        self.too_high = []
-        self.empty_battery = []
         self.max_z = 0.0
 
     def want_tof(self, t):
@@ -84,20 +83,16 @@ class Probe:
         sw = self.sim.swarm
         P = sw.p[:, :2]
         segs = self.sim.arena.wall_segs
-        moved = np.nonzero(np.linalg.norm(P - self.prev, axis=1) > 1e-6)[0]
+        # a crash scatters the wreck by about 0.1 m, which can put it past the wall it hit: a drone
+        # that has crashed was stopped by the wall, so it is not a crossing
+        moved = np.nonzero((np.linalg.norm(P - self.prev, axis=1) > 1e-6) & (sw.phase != CRASHED))[0]
         if len(moved) and len(segs):
             hit = G.segments_cross_any(self.prev[moved], P[moved], segs)
             for i in moved[np.asarray(hit, bool)]:
                 self.wall_cross.append((round(t, 2), int(i)))
         air = sw.phase == AIR
         if air.any():
-            z = float(np.max(sw.z[air]))
-            self.max_z = max(self.max_z, z)
-            if z > self.z_max:
-                self.too_high.append((round(t, 2), z))
-            b = sw.battery_frac()
-            low = np.nonzero(air & (b <= 0.0))[0]
-            self.empty_battery += [(round(t, 2), int(i)) for i in low]
+            self.max_z = max(self.max_z, float(np.max(sw.z[air])))
         self.prev = P.copy()
 
 
@@ -114,17 +109,18 @@ def _takeoff_groups(times, gap=10.0):
 
 def _mission(job):
     """One full mission with the probe attached (top-level so it can run in a worker process)."""
-    files, overrides, seed, z_max = job
+    files, overrides, seed = job
     from ..scoring import _max_possible
     from ..sim import Simulation
     ov = dict(overrides or {})
     ov.update(seed=seed, arena_seed=seed)
     sim = Simulation(make_config(files, overrides=ov))
-    pr = Probe(sim, z_max)
+    pr = Probe(sim)
     sim.recorder = pr
     res = sim.run()
     g = _takeoff_groups(sim.takeoff_at)
-    return dict(seed=seed, wall=pr.wall_cross, high=pr.too_high, batt=pr.empty_battery, max_z=pr.max_z,
+    return dict(seed=seed, wall=pr.wall_cross, max_z=pr.max_z, flight_alt=float(sim.cfg.drone.flight_alt),
+                batt=[i for i, why in enumerate(sim.swarm.crash_reason) if why == "battery empty"],
                 time=float(res["run_time_s"]), groups=len(g), spread=max((max(x) - min(x) for x in g), default=0.0),
                 score=float(res["score"]), max_score=float(_max_possible(sim.arena)),
                 key=[res.get(k) for k in ("score", "run_time_s", "coverage", "crashed")])
@@ -133,7 +129,7 @@ def _mission(job):
 def run_checks(files=None, overrides=None, seeds=(0, 1, 2), z_max=1.4, t_max=600.0, workers=None):
     """Returns (checks, per-seed rows). The first seed is flown twice to check determinism."""
     from concurrent.futures import ProcessPoolExecutor
-    jobs = [(files, overrides, s, z_max) for s in list(seeds) + [seeds[0]]]
+    jobs = [(files, overrides, s) for s in list(seeds) + [seeds[0]]]
     if workers == 1:
         rows = [_mission(j) for j in jobs]
     else:
@@ -144,10 +140,11 @@ def run_checks(files=None, overrides=None, seeds=(0, 1, 2), z_max=1.4, t_max=600
     wall = [(r["seed"],) + w for r in rows for w in r["wall"]]
     out = [_check("no drone passes through a wall", not wall,
                   f"{len(wall)} crossings in {n} runs" + (f", first: seed {wall[0][0]} drone {wall[0][2]} at {wall[0][1]} s" if wall else "")),
-           _check(f"altitude stays at or below {z_max} m", not any(r["high"] for r in rows),
-                  f"highest {max(r['max_z'] for r in rows):.2f} m"),
-           _check("no drone keeps flying on an empty battery", not any(r["batt"] for r in rows),
-                  f"{sum(len(r['batt']) for r in rows)} drone-steps"),
+           _check(f"set flight height is at or below {z_max} m",
+                  max(max(r["flight_alt"], r["max_z"]) for r in rows) <= z_max,
+                  f"set to {rows[0]['flight_alt']:.2f} m, highest flown {max(r['max_z'] for r in rows):.2f} m"),
+           _check("no drone runs its battery flat in the air", not any(r["batt"] for r in rows),
+                  f"{sum(len(r['batt']) for r in rows)} drones in {n} runs"),
            _check(f"run time at most {t_max:.0f} s", max(r["time"] for r in rows) <= t_max + 1e-6,
                   f"longest {max(r['time'] for r in rows):.0f} s"),
            _check("at most 2 take-off groups, each within 10 s",

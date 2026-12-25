@@ -129,9 +129,9 @@ setup, scenarios and results are in [docs/px4_sitl.md](docs/px4_sitl.md).
 The latest full report is kept in [validation/reports/](validation/reports/).
 
 1. **Simulator checks.** The booklet's two worked scoring examples (22 and 18 points), and full
-   missions with a probe that fails a run if a drone passes through a wall, flies above 1.4 m,
-   keeps flying on an empty battery, overruns 10 minutes or breaks the take-off group rules. The
-   same seed must give the same result twice.
+   missions with a probe that fails a run if a drone passes through a wall, runs its battery
+   flat in the air, is set to fly above 1.4 m, overruns 10 minutes or breaks the take-off group
+   rules. The same seed must give the same result twice.
 2. **Lab rectangle.** Drone 8's landing errors and ICP acceptance from the 3-4 Dec logbook.
 3. **Drone model fitted from the flight tests** (`safmc_sim/validation/fit.py`, written to
    `configs/fitted/l1.yaml`): flow scale per axis, heading and placement error, and hover noise
