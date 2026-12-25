@@ -19,6 +19,22 @@ def test_takeoff_groups():
     assert len(g) == 2 and max(g[0]) - min(g[0]) == 6
 
 
+def test_probe_ignores_crash_scatter_but_catches_crossing():
+    from types import SimpleNamespace as NS
+    from safmc_sim.dynamics import AIR, CRASHED
+    for phase, n in ((CRASHED, 0), (AIR, 1)):
+        sw = NS(p=np.array([[0.95, 0.5]]), z=np.array([0.5]), phase=np.array([AIR]))
+        pr = C.Probe(NS(swarm=sw, arena=NS(wall_segs=np.array([[1.0, 0.0, 1.0, 1.0]]))))
+        sw.p, sw.phase = np.array([[1.05, 0.5]]), np.array([phase])
+        pr.step(1.0)
+        assert len(pr.wall_cross) == n
+
+
+def test_seeds_needed_uses_80pct_power():
+    from safmc_sim.validation.runner import _seeds_needed
+    assert _seeds_needed(3.0, 1.0) == 71     # (2.8 * 3 / 1) ** 2 = 70.56
+
+
 def test_assumptions_listed():
     from safmc_sim.validation.runner import _seeds_needed, assumptions
     keys = [k for k, _ in assumptions()]
