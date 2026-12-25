@@ -200,11 +200,14 @@ class Agent:
         self.loc.on_scan(t, odom, scan_med, alt)
         self.est = self.loc.estimate(odom)
 
-    def map_update(self, med, pose=None):
+    def map_update(self, med, pose=None, clear=None):
+        """clear: (B,) bool, no-target beams that count as free space; None = all of them."""
         est = self.est if pose is None else pose
-        cr = self.cfg.tof.slam_cutoff if self.cfg.map.clear_no_target else None
+        cr = self.cfg.tof.slam_cutoff if self.cfg.map.clear_no_target else 0.0
+        if clear is not None:
+            cr = np.where(clear, cr, 0.0)
         ok_r = np.isfinite(med)
-        self.work["ray"] += int(np.sum(np.where(ok_r, med, cr or 0.0)) / (self.occ.res * 0.7)) + 64
+        self.work["ray"] += int(np.sum(np.where(ok_r, med, cr)) / (self.occ.res * 0.7)) + 64
         ne = None
         if self.cfg.map.filter_teammates:
             nb = [n["pos"] for j, n in self.nbr.items() if self.sim.t - n["t"] < 1.5]

@@ -43,6 +43,8 @@ class Simulation:
         starts = self._start_layout(N)
         self.swarm = Swarm(cfg, self.arena, starts, r_dyn, rng_tilt=r_tilt)
         self.tof = ToFRing(cfg)
+        if cfg.map.column not in ("firmware", "any_row"):
+            raise ValueError(f"map.column must be firmware or any_row, not {cfg.map.column!r}")
         self.cam = Camera(cfg, self.arena)
         self.footprint = Footprint(cfg, self.cam)
         self.uwb = UWB(cfg) if cfg.uwb.enabled else None
@@ -235,12 +237,14 @@ class Simulation:
                         ag = self.agents[i]
                         odom = sw.odom_pose(i)
                         if cs is not None:
-                            self._tof_jobs(ag, t, sc["rowmin"][k], sc["med"][k], odom, float(sw.z[i]), do_map)
+                            self._tof_jobs(ag, t, sc["rowmin"][k], sc["med"][k], odom, float(sw.z[i]), do_map,
+                                           *self._map_scan(sc, k))
                             continue
                         ag.loc.on_odom(t, odom)
                         ag.on_tof(t, sc["rowmin"][k], sc["med"][k], odom, sw.z[i])
                         if do_map:
-                            ag.map_update(sc["med"][k])
+                            mr, clr = self._map_scan(sc, k)
+                            ag.map_update(mr, clear=clr)
                     if do_map:
                         next_map = t + map_dt
                     if self.recorder is not None and self.recorder.want_tof(t):
@@ -319,8 +323,14 @@ class Simulation:
             self._record_frame()
         return self.results()
 
+    def _map_scan(self, sc, k):
+        """Ranges and free-space flags drone k's map gets from this scan (map.column)."""
+        if self.cfg.map.column == "firmware":
+            return sc["map"][k], sc["map_clear"][k]
+        return sc["med"][k], None
+
     # ------------------------------------------------------------------ onboard compute jobs
-    def _tof_jobs(self, ag, t, rowmin, med, odom, alt, do_map):
+    def _tof_jobs(self, ag, t, rowmin, med, odom, alt, do_map, map_r, map_clear):
         cs = self.compute
         cpu = ag.cpu
         ag.rowmin = rowmin                          # raw ranges feed the reactive layer directly
@@ -341,7 +351,7 @@ class Simulation:
 
             def map_start(ts):
                 ag.work.clear()
-                ag.map_update(med, pose)
+                ag.map_update(map_r, pose, map_clear)
                 w = ag.work.copy()
                 ag.work.clear()
                 return cs.work_cost(w)

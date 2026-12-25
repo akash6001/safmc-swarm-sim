@@ -131,6 +131,9 @@ DEFAULTS: dict[str, Any] = {
     "tof": {   # 8 x VL53L5CX ring [urex 3.2.2]
         "max_range": 3.5,          # 8x8 at 15 Hz ranges to ~3.5 m [ds]
         "slam_cutoff": 2.5,        # firmware "no target" beyond 2.5 m [urex 3.3.2]
+        "min_valid": 0.3,          # shorter readings are dropped (prop guards, frame) [urex scan.h]
+        "map_min_rows": 2,         # centre rows that must be valid and agree in a map column [urex scan.h]
+        "row_spread": 0.10,        # largest difference between those rows [m] [urex scan.h]
         "ring_radius": 0.039,      # [urex D.2]
         "fov_deg": 45.0,           # 45 x 45 deg per sensor [ds]
         "rows_used": [2, 3, 4, 5], # centre rows, ~horizontal [urex 3.3.2]
@@ -255,6 +258,8 @@ DEFAULTS: dict[str, Any] = {
     "map": {
         "res": 0.10,               # occupancy grid cell [m] (laptop map uses 0.05) [urex 3.3.4]
         "l_occ": 0.85, "l_free": -0.4, "l_clamp": 4.0,
+        "column": "firmware",      # firmware: the drone's column rule (tof.map_min_rows, row_spread, 2.5 m cut);
+                                   # any_row: median of whatever rows returned, out to tof.max_range (before 25 Dec)
         "clear_no_target": True,   # free space along no-target beams to slam_cutoff [urex fix 2]
         "use_prior": True,         # seed maps with the booklet diagram layout (approximate)
         "filter_teammates": True,  # do not mark ToF hits near broadcast teammate positions as walls

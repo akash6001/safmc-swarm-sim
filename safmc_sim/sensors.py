@@ -6,6 +6,8 @@ ToF ring [urex 3.2.2, Fig D.2; ds DS13754]
   the object covers >= 30 % of the zone's vertical span at that range (so the ring
   looks over a low marker when close and sees it from further away).
   Firmware SLAM column = median of valid rows 2-5, cut at 2.5 m ("no target").
+  Map column (map.column "firmware") = the drone's scan_reduce_frame: at least map_min_rows of rows 2-5
+  valid between min_valid and 2.5 m and all within row_spread of each other, else the column is dropped.
   Noise: std = a + b d, plus a footprint-spread term at grazing incidence (the zone is
   5.6 deg wide). Detection probability falls from p_max at 1.5 m to p_at_max at 3.5 m
   and with cos(incidence)^k. Netting returns with low probability.
@@ -215,18 +217,42 @@ class ToFRing:
         dfin = np.where(np.isfinite(d), d, 0.0)
         spread = np.where(graze, np.minimum(dfin * tan_inc * self.zone / 2, 0.5), 0.0)
         sigma = c.noise_a + c.noise_b * np.where(np.isfinite(d), d, 0) + spread / 2
-        meas = np.where(det, d - spread / 2 + sigma * rng.normal(size=d.shape), np.nan)
+        eps = rng.normal(size=d.shape)
+        meas = np.where(det, d - spread / 2 + sigma * eps, np.nan)
+        # the footprint term is the same for every row of a column on a vertical wall, so the row agreement
+        # test sees only the range noise (and the full error of outliers)
+        agree = np.where(det, d - spread / 2 + (c.noise_a + c.noise_b * dfin) * eps, np.nan)
         out = rng.random(d.shape) < c.outlier_p
         meas = np.where(out, rng.uniform(0.1, c.max_range, d.shape), meas)
+        agree = np.where(out, meas, agree)
+        agree = np.where(meas > c.max_range, np.nan, agree)
         meas = np.where(meas > c.max_range, np.nan, meas)
         rows_m = meas.reshape(n, nb, self.nrows)
         med, rmin = _nan_median_min(rows_m)
+        col, clear = firmware_columns(rows_m, agree.reshape(rows_m.shape), c)
         kind = np.where(np.isfinite(meas) & ~out, hit_kind, -1).reshape(n, nb, self.nrows)
         floor_rows = np.sum(kind >= 3, axis=-1)
         # kind: what each returned row hit (0 wall/pillar, 1 net, 2 low object or drone, 3 floor, 4 ceiling, -1 none
         # or outlier); floor_rows: rows per column that returned the floor or ceiling
         return {"rows": rows_m, "med": med, "rowmin": rmin, "t": swarm.t, "idx": idx,
-                "kind": kind, "floor_rows": floor_rows}
+                "kind": kind, "floor_rows": floor_rows, "map": col, "map_clear": clear}
+
+
+def firmware_columns(rows, agree, tof):
+    """The drone's column rule (urex-nanoslam components/nanoslam/scan.c, scan_reduce_frame).
+
+    rows: (..., R) ranges of the centre rows, nan = no target. agree: the ranges used for the row
+    agreement test. Returns (range or nan, clear): clear marks columns where enough rows saw nothing
+    within the cut and none saw a hit. A column that is neither tells the map nothing.
+    """
+    hit = np.isfinite(rows) & (rows >= tof.min_valid) & (rows <= tof.slam_cutoff)
+    beyond = ~np.isfinite(rows) | (rows > tof.slam_cutoff)
+    n = hit.sum(axis=-1)
+    hi = np.where(hit, agree, -np.inf).max(axis=-1)
+    lo = np.where(hit, agree, np.inf).min(axis=-1)
+    ok = (n >= tof.map_min_rows) & (hi - lo <= tof.row_spread)
+    med, _ = _nan_median_min(np.where(hit, rows, np.nan))
+    return np.where(ok, med, np.nan), (n == 0) & (beyond.sum(axis=-1) >= tof.map_min_rows)
 
 
 FLOOR_DETECT_MODES = ("pass", "block", "grazing", "full")

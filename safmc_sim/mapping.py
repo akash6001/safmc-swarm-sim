@@ -46,11 +46,12 @@ class OccGrid:
 
     def update(self, pose, beam_ang, ranges, clear_range=None, no_endpoint=None):
         """pose (x,y,th) world estimate; ranges (B,) nan = no target.
+        clear_range: free distance along no-target beams, one value or one per beam (0 = learn nothing).
         no_endpoint: beams whose hit is a teammate (clear up to it, do not mark occupied)."""
         x, y, th = pose
         ang = th + beam_ang
         ok = np.isfinite(ranges)
-        r_free = np.where(ok, ranges - self.res * 0.5, (clear_range if clear_range else 0.0))
+        r_free = np.where(ok, ranges - self.res * 0.5, (0.0 if clear_range is None else clear_range))
         r_free = np.maximum(r_free, 0)
         smax = float(np.max(r_free)) if len(r_free) else 0.0
         if smax <= 0 and not ok.any():
