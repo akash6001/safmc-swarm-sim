@@ -86,6 +86,8 @@ and what is left out. Every default in `safmc_sim/config.py` is tagged with its 
 | `mcl` | Monte Carlo localisation on the prior map, likelihood-field sensor model | Dellaert 1999; Thrun 2005 |
 | `amcl` | MCL with KLD-sampling adaptive particle count, ROS-style update thresholds and optional augmented-MCL recovery | Fox 2003 |
 | `icp_map` | Scan-to-prior-map point-to-line ICP, blended into the estimate | Censi 2008 |
+| `fw_mcl`, `fw_amcl`, `fw_icp`, `fw_ndt` | The matchers, first fix, gate and PX4 vision stream the drones flew in the Vicon room (`loc/firmware.py`). Accepted fixes pull PX4's own estimate | `urex-nanoslam` fc632ac; PX4 logs 128-164 |
+| `fw_heading` | The drones' wall-heading filter: walls seen in the first hover are the references. PX4 fuses heading only | `urex-nanoslam` fc632ac |
 | `uwb_ekf` | EKF fusing odometry with UWB ranges, chi-squared gating against NLOS outliers, landed drones as anchors | Mueller 2015; Pourjabar 2023 |
 | `hybrid` | `loc.hybrid_known` (e.g. AMCL) outside the Unknown area, `loc.hybrid_unknown` (e.g. NanoSLAM) inside | |
 | `loc.heading_snap` | Add-on for any method: orthogonal-wall (Manhattan) heading correction from straight wall segments in the ToF ring | Coughlan & Yuille 1999; Stückler & Behnke 2008; Peasley 2012 |

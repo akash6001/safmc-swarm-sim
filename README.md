@@ -139,9 +139,10 @@ The latest full report is kept in [validation/reports/](validation/reports/).
    drone draws its own values, so the sim models a fleet. The fitted flights all come from one
    drone (drone 6), so the fleet spreads are widened and flagged until another drone's logs are
    added.
-4. **Flight replay.** Each Vicon test block (flow only, wall heading, MCL and AMCL on the
-   accurate and SLAM maps, ICP/NDT) is flown in a copy of the Vicon room with the matching sim
-   method. The sim's median landing error must be within max(8 cm, 40 %) of the real one.
+4. **Flight replay.** Each Vicon test block is flown in a copy of the Vicon room with the localisation
+   the drone ran (`fw_*`, below), on the map file that was flashed to it. The sim's median landing
+   error must be within max(8 cm, 40 %) of the real one. A group outside that with too few flights to
+   rule out chance is marked "unclear".
 5. **Hold-out flights.** Four flights set aside in the flight summary (18 Dec run10, run35 and
    run65, and drone 8's 15 Dec rectangle) are used in no fit and no replay. Each is flown in the
    sim and its real result is placed in the simulated distribution.
@@ -154,13 +155,41 @@ are identified by the flight controller's hardware ID in each log and the Vicon 
 by labels. `python -m safmc_sim flights battery --ulog DIR` estimates hover endurance from the
 same PX4 logs.
 
+### The drones' own localisation (`fw_*`)
+
+`fw_heading`, `fw_mcl`, `fw_amcl`, `fw_icp` and `fw_ndt` follow the ESP32 code flown on 17-18 Dec
+(`urex-nanoslam`, branch `localisation-tests`), including how PX4's estimate follows the fixes. `mcl`,
+`amcl` and `icp_map` are the simulator's own simpler versions and stay the default. To use the drones'
+version in a swarm config:
+
+```
+loc:
+  hybrid_known: fw_amcl
+```
+
+Against the Vicon flights on 25 Dec (40 simulated flights per group), 11 of 17 groups pass, 5 fail and
+1 is unclear:
+
+| Method | Passes | Fails |
+|---|---|---|
+| Flow only | T1 (tuning flights), T1, T3 | T2 is unclear |
+| `fw_heading` | T1, T2, T3 | |
+| `fw_mcl`, accurate map | T1 | T2, T3: the sim lands closer than the real drone |
+| `fw_mcl`, SLAM map | T3 | T1: the sim lands too far off. T2: the real runaways are missing |
+| `fw_amcl`, SLAM map | T1 | T3: the sim lands too far off |
+| `fw_ndt`, SLAM map | T1, T3 | |
+
+`fw_icp` is not judged: ICP was flown twice and no fix was accepted. Most groups have 2 to 6 real
+flights. The last full report was run before the `fw_*` methods were added.
+
 ## Repository layout
 
 ```
 safmc_sim/            the simulator
   config.py           every parameter with its default and source tag
   arena.py dynamics.py sensors.py mapping.py comms.py radio.py planning.py agent.py sim.py scoring.py
-  loc/                localisation: odometry, NanoSLAM, MCL, AMCL, ICP to map, UWB, wall heading
+  loc/                localisation: odometry, NanoSLAM, MCL, AMCL, ICP to map, UWB, wall heading;
+                      firmware.py is the drones' own code (fw_*)
   strategy_api.py workflow.py recorder.py metrics.py review.py writer.py ai.py replay.py stats.py
   compute.py          onboard ESP32-S3 compute budget (tasks, costs, memory plan)
   experiment.py calibrate.py __main__.py
@@ -170,7 +199,7 @@ strategies/           one folder per strategy (spec.md + strategy.py); _template
 configs/swarm/        swarm configs for record
 configs/fitted/       drone error model fitted from the flight tests
 configs/*.json        presets for run: drone8_px4 (PX4 params file), uwb_anchors (hypothetical UWB)
-validation/data/      processed flight data, hold-out traces, hover table
+validation/data/      processed flight data, hold-out traces, hover table, map files flown (maps/)
 validation/reports/   committed validation reports
 experiments/          compare_localisation.py (built-in behaviours, common random numbers)
 docs/model.md         how everything is modelled, lab calibration, limitations, references
@@ -178,7 +207,7 @@ docs/px4_sitl.md      PX4 SITL setup, scenarios and results
 docs/radio.md         the per-packet radio model, its checks and which settings are guesses
 px4_patches/          PX4 build script and the EKF2 flow-start patch for SITL
 .claude/skills/       Claude Code skills: write-strategy, review-run
-tests/                scoring, components, smoke, workflow, validation, px4sitl, compute, radio, tilt
+tests/                scoring, components, smoke, workflow, validation, px4sitl, compute, radio, tilt, firmware localisation
 ```
 
 ## Known gaps
@@ -204,18 +233,17 @@ tests/                scoring, components, smoke, workflow, validation, px4sitl,
 - **Radio not measured.** Radio loss is simulated frame by frame, with bursts (Todo W-3), but the
   flight logs hold no radio data, so its channel settings are literature values and guesses
   (docs/radio.md lists which).
-- **Not modelled yet.** The S-1 failsafe as a lost drone (on hold), runaways from scan matching against a distorted SLAM
-  map, and NDT (`icp_map` stands in).
-- **T2 runaways.** `loc.method` `fw_heading`, `fw_mcl`, `fw_amcl`, `fw_icp` and `fw_ndt` run the localisation
-  the drones flew in the Vicon room, including how PX4 follows it (`safmc_sim/loc/firmware.py`). They
-  do not reproduce the 18 Dec flights that ran 3-4 m past T2 on the SLAM map, so don't use the sim to judge
-  how safe MCL or AMCL is along a single wall. In a swarm run, set for example `loc.hybrid_known: fw_amcl`.
+- **T2 runaways not reproduced.** On 18 Dec, MCL and AMCL on the SLAM map flew 3-4 m past T2: the logs
+  show the fix sticking 1.5-1.7 m along the wall behind the start box. The simulated filter does not
+  stick there, so don't use the sim to judge how safe MCL or AMCL is along a single wall. The raw ToF
+  scans of runs 26, 29 and 36 are needed to find out why.
+- **Not modelled yet.** The S-1 failsafe as a lost drone (on hold).
 - **Known differences from the real flights.** The sim accepts sequential ICP matches more often
   than the lab rectangle did (73 % against 55-65 %). The lab had people and furniture, which the
   arena will not, so the arena may sit closer to the sim. Drone 8's 15 Dec rectangle drifted
   0.98 m over 166 s of flow-only flight, where the sim drifts 0.06-0.39 m, so long flow-only legs
-  are optimistic. Sideways go-to flights land worse in the sim than in reality (0.26 m against
-  0.12-0.14 m, 3 real flights per block). See the latest report.
+  are optimistic. Flow-only flights to T2 land worse in the sim than in reality (0.26 m against
+  0.14 m), but six real flights are too few to rule out chance.
 - **Simplifications.** Flight is planar at one height, which matches the plan to fly every drone
   at the same height to avoid each other's downwash. Markers always decode once the pixel and blur
   limits are met.
