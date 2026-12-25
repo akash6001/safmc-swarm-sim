@@ -52,12 +52,13 @@ def assumptions():
     return [a for a in out if a[0]]
 
 
-def _seeds_needed(sd, half_width=1.0, paired_rho=0.5):
-    """Seeds for a 95 % CI of +-half_width points on a paired difference (common random numbers)."""
+def _seeds_needed(sd, diff=1.0, paired_rho=0.5):
+    """Paired seeds needed to detect a true difference of `diff` points (two-sided 5 % test, 80 %
+    power), the same rule as stats.paired. sd is the score spread of one configuration."""
     if not np.isfinite(sd) or sd <= 0:
         return 0
     sd_diff = sd * math.sqrt(2 * (1 - paired_rho))
-    return int(math.ceil((1.96 * sd_diff / half_width) ** 2))
+    return int(math.ceil(((1.96 + 0.84) * sd_diff / diff) ** 2))
 
 
 def validate(quick=False, out_root=None, tag="", workers=None, files=None, refit=True, log=print):
@@ -112,7 +113,7 @@ def validate(quick=False, out_root=None, tag="", workers=None, files=None, refit
     sd = float(sc.std(ddof=1)) if len(sc) > 1 else float("nan")
     rep["sections"]["stats"] = dict(n_seeds=len(sc), score_mean=float(sc.mean()), score_sd=sd,
                                     seeds_for_1pt=_seeds_needed(sd, 1.0), seeds_for_2pt=_seeds_needed(sd, 2.0),
-                                    note="paired comparison on common seeds, correlation 0.5 assumed")
+                                    note="80 % power, paired on common seeds, correlation 0.5 assumed")
     rep["sections"]["assumptions"] = [dict(key=k, note=n) for k, n in assumptions()]
     rep["wall_time_s"] = round(time.time() - t0, 1)
     json.dump(rep, open(os.path.join(out_dir, "report.json"), "w"), indent=1, default=float)
@@ -163,13 +164,17 @@ def render(rep):
     L += ["", "## 4. Flight replay vs Vicon", "",
           f"Each block flown in the sim with the one-drone values; pass if the median landing error is within "
           f"max({R.TOL_ABS * 100:.0f} cm, {R.TOL_REL * 100:.0f} %) of the real one, or, with 3 real flights or fewer, "
-          "if the real median falls in the middle half of the sim flights.", "",
+          "if the real median falls in the middle half of the sim flights. 'unclear': outside that, but too few "
+          "flights to tell the difference from chance (Mann-Whitney p >= 0.05). Blocks 1 and 3a flew the same "
+          "setup and are judged together. Methods named fw_* are the drone's own localisation code.", "",
           "| Block | Method (sim) | Cross | Real n | Real median | Sim median | Sim p90 | Runaways | Result |", "|---|---|---|---|---|---|---|---|---|"]
     for r in S["replay"]:
         L.append(f"| {r['block']} | {r['method']} ({r['sim_method']}) | {r['target']} | {r['n_real']} | {r['real_median_m']:.2f} | "
                  f"{r['sim_median_m']:.2f} | {r['sim_p90_m']:.2f} | {r['runaways_real']} | {r['status']} |")
-    L += ["", "Not modelled: runaways from scan matching against a distorted SLAM map (block 4/5 T2), "
-          "NDT (block 7 uses icp_map as a stand-in).", ""]
+    L += ["", "Not reproduced: the T2 runaways of MCL and AMCL on the SLAM map (blocks 4, 5 and 8). The fixes, their "
+          "timing and PX4's response match the logs, but the simulated filter does not stick at 1.5-1.7 m along "
+          "the wall. The scans the drone recorded on those runs are needed to see why.", ""]
+
     if S.get("holdout"):
         rr = S.get("holdout_rect_real", {})
         L += ["## 4b. Hold-out flights", "",
@@ -188,8 +193,9 @@ def render(rep):
     st = S["stats"]
     L += ["## 5. Statistics", "",
           f"Score over {st['n_seeds']} seeds: mean {st['score_mean']:.1f}, sd {st['score_sd']:.1f}. "
-          f"To tell two configurations apart to within 1 point (95 % CI, paired seeds) needs about {st['seeds_for_1pt']} seeds; "
-          f"within 2 points, about {st['seeds_for_2pt']}. Use `compare` for paired differences with CIs.", ""]
+          f"Detecting a true 1-point difference between two configurations (paired seeds, 80 % power) needs about "
+          f"{st['seeds_for_1pt']} seeds; 2 points, about {st['seeds_for_2pt']}. This assumes the two scores correlate at 0.5; "
+          "`compare` works the number out from the measured differences.", ""]
     L += ["## 6. Unmeasured assumptions", "", "Config values still marked [assume]; measure these on the real drone or venue:", ""]
     L += [f"- `{a['key']}`: {a['note']}" for a in S["assumptions"]]
     return "\n".join(L) + "\n"

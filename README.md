@@ -129,9 +129,9 @@ setup, scenarios and results are in [docs/px4_sitl.md](docs/px4_sitl.md).
 The latest full report is kept in [validation/reports/](validation/reports/).
 
 1. **Simulator checks.** The booklet's two worked scoring examples (22 and 18 points), and full
-   missions with a probe that fails a run if a drone passes through a wall, flies above 1.4 m,
-   keeps flying on an empty battery, overruns 10 minutes or breaks the take-off group rules. The
-   same seed must give the same result twice.
+   missions with a probe that fails a run if a drone passes through a wall, runs its battery
+   flat in the air, is set to fly above 1.4 m, overruns 10 minutes or breaks the take-off group
+   rules. The same seed must give the same result twice.
 2. **Lab rectangle.** Drone 8's landing errors and ICP acceptance from the 3-4 Dec logbook.
 3. **Drone model fitted from the flight tests** (`safmc_sim/validation/fit.py`, written to
    `configs/fitted/l1.yaml`): flow scale per axis, heading and placement error, and hover noise
@@ -206,6 +206,10 @@ tests/                scoring, components, smoke, workflow, validation, px4sitl,
   (docs/radio.md lists which).
 - **Not modelled yet.** The S-1 failsafe as a lost drone (on hold), runaways from scan matching against a distorted SLAM
   map, and NDT (`icp_map` stands in).
+- **T2 runaways.** `loc.method` `fw_heading`, `fw_mcl`, `fw_amcl`, `fw_icp` and `fw_ndt` run the localisation
+  the drones flew in the Vicon room, including how PX4 follows it (`safmc_sim/loc/firmware.py`). They
+  do not reproduce the 18 Dec flights that ran 3-4 m past T2 on the SLAM map, so don't use the sim to judge
+  how safe MCL or AMCL is along a single wall. In a swarm run, set for example `loc.hybrid_known: fw_amcl`.
 - **Known differences from the real flights.** The sim accepts sequential ICP matches more often
   than the lab rectangle did (73 % against 55-65 %). The lab had people and furniture, which the
   arena will not, so the arena may sit closer to the sim. Drone 8's 15 Dec rectangle drifted

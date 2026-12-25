@@ -188,5 +188,12 @@ class Hybrid(Localiser):
         return self.active.world_to_L(P)
 
     @property
+    def feeds_px4(self):
+        return getattr(self.active, "feeds_px4", False)
+
+    def px4_fuse(self, sw, i, dt):
+        self.active.px4_fuse(sw, i, dt)
+
+    @property
     def stats_all(self):
         return {"known": self.known.stats, "unknown": self.unknown.stats}
