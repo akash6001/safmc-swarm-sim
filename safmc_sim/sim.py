@@ -214,6 +214,10 @@ class Simulation:
                 if self.agents[i].takeoff_t is None:
                     self.agents[i].takeoff_t = t
             sw.step(dt)
+            for i in np.nonzero(sw.airborne)[0]:        # fw_* localisation pulls PX4's own estimate
+                loc = self.agents[i].loc
+                if getattr(loc, "feeds_px4", False):
+                    loc.px4_fuse(sw, i, dt)
             self.t = sw.t
             t = self.t
             if self.t_start is None and sw.exited_start.any():

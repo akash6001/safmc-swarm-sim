@@ -212,7 +212,8 @@ def goto_flights(cfg, data_dir, n_seeds=40, seed0=0, cfg_fleet=None):
         if b is None or pd.isna(f.target):
             continue
         c = cfg if int(f.drone) == 6 or cfg_fleet is None else cfg_fleet
-        sim = R.replay_block(c, arena, b, [f.target], n_seeds, speed=0.23, hover_before=6.0, seed0=seed0)
+        sim = R.replay_block(c, arena, b, [f.target], n_seeds, speed=0.23, hover_before=6.0, seed0=seed0,
+                             data_dir=data_dir)
         s = np.array([r["err_m"] for r in sim])
         real = float(f.err_m)
         p = _pct(s, real)

@@ -164,13 +164,17 @@ def render(rep):
     L += ["", "## 4. Flight replay vs Vicon", "",
           f"Each block flown in the sim with the one-drone values; pass if the median landing error is within "
           f"max({R.TOL_ABS * 100:.0f} cm, {R.TOL_REL * 100:.0f} %) of the real one, or, with 3 real flights or fewer, "
-          "if the real median falls in the middle half of the sim flights.", "",
+          "if the real median falls in the middle half of the sim flights. 'unclear': outside that, but too few "
+          "flights to tell the difference from chance (Mann-Whitney p >= 0.05). Blocks 1 and 3a flew the same "
+          "setup and are judged together. Methods named fw_* are the drone's own localisation code.", "",
           "| Block | Method (sim) | Cross | Real n | Real median | Sim median | Sim p90 | Runaways | Result |", "|---|---|---|---|---|---|---|---|---|"]
     for r in S["replay"]:
         L.append(f"| {r['block']} | {r['method']} ({r['sim_method']}) | {r['target']} | {r['n_real']} | {r['real_median_m']:.2f} | "
                  f"{r['sim_median_m']:.2f} | {r['sim_p90_m']:.2f} | {r['runaways_real']} | {r['status']} |")
-    L += ["", "Not modelled: runaways from scan matching against a distorted SLAM map (block 4/5 T2), "
-          "NDT (block 7 uses icp_map as a stand-in).", ""]
+    L += ["", "Not reproduced: the T2 runaways of MCL and AMCL on the SLAM map (blocks 4, 5 and 8). The fixes, their "
+          "timing and PX4's response match the logs, but the simulated filter does not stick at 1.5-1.7 m along "
+          "the wall. The scans the drone recorded on those runs are needed to see why.", ""]
+
     if S.get("holdout"):
         rr = S.get("holdout_rect_real", {})
         L += ["## 4b. Hold-out flights", "",

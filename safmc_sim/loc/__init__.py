@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from .base import Localiser, OdomOnly
+from . import firmware as FW
 from .mcl import AMCL, MCL, LikelihoodField
 from .nanoslam import NanoSLAM
 from .others import ICPMap, UWBEKF, Hybrid, prior_map_refscan
 
-METHODS = ("odom", "nanoslam", "mcl", "amcl", "icp_map", "uwb_ekf", "hybrid")
+METHODS = ("odom", "nanoslam", "mcl", "amcl", "icp_map", "uwb_ekf", "hybrid",
+           "fw_heading", "fw_mcl", "fw_amcl", "fw_icp", "fw_ndt")
 
 
 class LocContext:
@@ -20,6 +22,7 @@ class LocContext:
         self._W, self._H = arena.W, arena.H
         self._lf = None
         self._ref = None
+        self._fw = {}
         self.cfg = cfg
 
     @property
@@ -27,6 +30,12 @@ class LocContext:
         if self._lf is None:
             self._lf = LikelihoodField(self._prior_walls, self._W, self._H, self.cfg.mcl.map_res)
         return self._lf
+
+    def firmware_map(self, method):
+        kind = {"mcl": "field", "amcl": "field"}.get(method, method)
+        if kind not in self._fw:
+            self._fw[kind] = FW.build_map(kind, FW.wall_points(self._prior_walls))
+        return self._fw[kind]
 
     @property
     def prior_ref(self):
@@ -48,6 +57,10 @@ def make_localiser(method, i, cfg, ctx, init_pose):
         return ICPMap(i, cfg, ctx)
     if method == "uwb_ekf":
         return UWBEKF(i, cfg, ctx, init_pose)
+    if method == "fw_heading":
+        return FW.FirmwareHeading(i, cfg, ctx)
+    if method.startswith("fw_") and method in METHODS:
+        return FW.FirmwareMap(method[3:], i, cfg, ctx, init_pose)
     if method == "hybrid":
         k = make_localiser(cfg.loc.hybrid_known, i, cfg, ctx, init_pose)
         u = make_localiser(cfg.loc.hybrid_unknown, i, cfg, ctx, init_pose)
