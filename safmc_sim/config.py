@@ -195,6 +195,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "loc": {
         # odom | nanoslam | mcl | amcl | icp_map | uwb_ekf | hybrid
+        # as flown in the Vicon room: fw_heading | fw_mcl | fw_amcl | fw_icp | fw_ndt
         "method": "nanoslam",
         "heading_snap": False,     # Manhattan / orthogonal-wall heading correction [lit]
         "snap_gain": 0.25, "snap_max_err_deg": 8.0, "snap_min_line_m": 0.35,
@@ -244,6 +245,11 @@ DEFAULTS: dict[str, Any] = {
         "rate_hz": 2.0, "gain": 0.5,
         "min_inlier_ratio": 0.45, "min_inliers": 20,
         "max_corr_m": 0.5, "max_corr_deg": 10.0,
+    },
+    "firmware": {  # the drones' own localisation, fw_* methods (loc/firmware.py) [urex-nanoslam fc632ac]
+        "flow_check": True,        # refuse fixes that disagree with flow-only odometry (added 18 Dec, after the block flights)
+        "eva_noise": 0.32,         # EKF2_EVA_NOISE of the MCL/AMCL/ICP/NDT flights [rad]
+        "eva_noise_heading": 0.05, # EKF2_EVA_NOISE of the wall-heading flights [rad]
     },
     "uwb_ekf": {"q_per_m": 0.03, "gate_chi2": 9.0},
     "map": {
