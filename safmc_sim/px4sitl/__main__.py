@@ -1,13 +1,14 @@
 """PX4 SITL mode: real PX4 on the sim's physics, for failsafe checks on a few drones.
 
+  python -m safmc_sim.px4sitl setup                 once: get and build PX4 (says what it will do, then asks)
   python -m safmc_sim.px4sitl check
   python -m safmc_sim.px4sitl list
   python -m safmc_sim.px4sitl run   --scenario s1_force_disarm [--drones 3] [--seed 0] [--out DIR]
                                     [--param NAV_DLL_ACT=6 ...] [--no-compare]
   python -m safmc_sim.px4sitl suite [--drones 3] [--out DIR]
 
-Needs a PX4 SITL build (see docs/px4_sitl.md): set PX4_DIR to the PX4-Autopilot tree, or
-PX4_SITL_BUILD to its build/px4_sitl_default. Needs pymavlink (requirements-sitl.txt).
+`setup` does everything the other commands need (see docs/px4_sitl.md). To use a PX4 build of your own
+instead, set PX4_DIR to its PX4-Autopilot folder and install requirements-sitl.txt.
 """
 from __future__ import annotations
 
@@ -19,11 +20,8 @@ import sys
 import time
 
 from ..config import make_config, parse_value
+from . import install as IN
 from . import params as PP
-from .bridge import find_px4
-from .runner import SCENARIOS, SUITE, run_scenario
-
-PATCH_MARK = "(_height_sensor_ref == HeightSensor::RANGE))\n\t\t\t\t&& isTimedOut"
 
 
 def _check(build):
@@ -31,33 +29,52 @@ def _check(build):
     out["px4_build"] = build
     if build:
         src = os.path.dirname(os.path.dirname(build))
-        f = os.path.join(src, "src/modules/ekf2/EKF/aid_sources/optical_flow/optical_flow_control.cpp")
-        if os.path.exists(f):
-            txt = open(f).read()
-            out["flow_start_fix"] = "(isTerrainEstimateValid() || isHorizontalAidingActive() || (_height_sensor_ref == HeightSensor::RANGE))" in txt
+        if os.path.exists(os.path.join(src, IN.FLOW_FILE)):
+            out["flow_start_fix"] = IN.patched(src)
         try:
             v = subprocess.run(["git", "-C", src, "describe", "--tags", "--always", "--dirty"], capture_output=True, text=True, timeout=10)
             out["px4_version"] = v.stdout.strip()
         except (OSError, subprocess.SubprocessError):
             pass
-    try:
-        import pymavlink  # noqa: F401
-        out["pymavlink"] = True
-    except ImportError:
-        out["pymavlink"] = False
+    out["pymavlink"] = IN.has_pymavlink()
     out["overlay"] = PP.DEFAULT_OVERLAY
     return out
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] != ["setup"] and not {"-h", "--help"} & set(argv):
+        # these need pymavlink; `setup` keeps it in its own Python, away from the simulator's
+        rc = IN.rerun_in_px4_python(argv)
+        if rc is not None:
+            return rc
+        if not IN.has_pymavlink() and argv[:1] != ["check"]:
+            if IN.find_px4():
+                print("pymavlink is missing. Install it with: pip install -r requirements-sitl.txt", file=sys.stderr)
+                return 2
+            print(IN.NOT_SET_UP, file=sys.stderr)
+            # someone is there to answer: offer the setup now, then go on with their command
+            if not (sys.stdin.isatty() and argv[:1] in (["run"], ["suite"])) or IN.setup() != 0:
+                return 2
+            rc = IN.rerun_in_px4_python(argv)
+            if rc is not None:
+                return rc
+    scenarios = []
+    if IN.has_pymavlink():
+        from .runner import SCENARIOS, SUITE, run_scenario
+        scenarios = sorted(SCENARIOS)
     ap = argparse.ArgumentParser(prog="python -m safmc_sim.px4sitl", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("setup", help="get, patch and build PX4 (says what it will do, then asks)")
+    p.add_argument("--dir", default=None, help="where to put it (default ~/.safmc/px4)")
+    p.add_argument("--yes", action="store_true", help="don't ask before downloading and building")
+    p.add_argument("--dry-run", action="store_true", help="only say what it would do")
     sub.add_parser("check", help="find the PX4 build and check its version and the flow-start fix")
     sub.add_parser("list", help="list scenarios")
     for name in ("run", "suite"):
         p = sub.add_parser(name)
         if name == "run":
-            p.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
+            p.add_argument("--scenario", required=True, choices=scenarios or None)
         p.add_argument("--drones", type=int, default=3, help="1-5 (one PX4 process each)")
         p.add_argument("--seed", type=int, default=0)
         p.add_argument("--out", default=None, help="results folder (default results/px4sitl/<time>_<scenario>)")
@@ -70,6 +87,8 @@ def main(argv=None):
         p.add_argument("--alt", type=float, default=None, help="flight altitude (default drone.flight_alt)")
     a = ap.parse_args(argv)
 
+    if a.cmd == "setup":
+        return IN.setup(a.dir, yes=a.yes, dry_run=a.dry_run)
     if a.cmd == "list":
         for k in sorted(SCENARIOS):
             mark = "*" if k in SUITE else " "
@@ -77,17 +96,19 @@ def main(argv=None):
         print("\n* = in `suite`")
         return 0
     if a.cmd == "check":
-        r = _check(find_px4())
+        r = _check(IN.find_px4())
         print(json.dumps(r, indent=1))
         ok = r["px4_build"] and r["pymavlink"]
         if r.get("flow_start_fix") is False:
-            print("WARNING: PX4 lacks the EKF2 flow-start fix; with EKF2_HGT_REF=2 flow never starts. "
-                  "Apply safmc_sim/px4sitl/px4_patches/*.patch (docs/px4_sitl.md).")
+            print("WARNING: this PX4 lacks the EKF2 flow-start fix; with EKF2_HGT_REF=2 flow never starts. "
+                  "Apply px4_patches/*.patch to it, or run `python -m safmc_sim.px4sitl setup`.")
+        if not ok:
+            print(IN.NOT_SET_UP)
         return 0 if ok else 1
 
-    build = find_px4(a.px4)
+    build = IN.find_px4(a.px4)
     if build is None:
-        print("PX4 SITL build not found. Build it (docs/px4_sitl.md) and set PX4_DIR.", file=sys.stderr)
+        print(IN.NOT_SET_UP, file=sys.stderr)
         return 2
     if not 1 <= a.drones <= 5:
         print("--drones must be 1-5", file=sys.stderr)

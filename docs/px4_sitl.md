@@ -12,15 +12,42 @@ imports this mode.
 
 ## Setup (once)
 
-1. PX4's own build dependencies, as PX4 documents them for Ubuntu:
-   `bash PX4-Autopilot/Tools/setup/ubuntu.sh --no-nuttx --no-sim-tools`, or install the packages it lists.
-   Its Python requirements can go in a virtualenv:
-   `python3 -m venv ~/px4venv && ~/px4venv/bin/pip install -r PX4-Autopilot/Tools/setup/requirements.txt`.
-2. Build PX4 v1.16.0 (the version on drone 6) with one upstream EKF2 fix:
-   `px4_patches/build_px4_sitl.sh ~/PX4-Autopilot` (clones the official repo at v1.16.0, applies
-   `px4_patches/0001-ekf2-flow-start-range-hgt-ref.patch`, runs `make px4_sitl_default`).
-3. In the same Python that runs the sim: `pip install -r requirements.txt -r requirements-sitl.txt`.
-4. `export PX4_DIR=~/PX4-Autopilot` (or pass `--px4`), then `python -m safmc_sim.px4sitl check`.
+```
+python -m safmc_sim.px4sitl setup
+```
+
+One command does everything. It first lists what it will download, where it will put it and what is
+already there, and does nothing until you answer `y`:
+
+1. gets PX4 v1.16.0 (the version on drone 6) from PX4's official repository;
+2. applies the one fix in `px4_patches/`;
+3. makes a separate Python environment with PX4's build packages, pymavlink and pyulog;
+4. builds PX4 for SITL and remembers where it is.
+
+It takes a few minutes, downloads about 0.5 GB and uses about 2 GB, all in `~/.safmc`. The simulator's own
+Python packages don't change. If git, cmake, ninja or a C++ compiler is missing, it names them and asks
+before it installs them. You can run it again at any time: it skips what is done and carries on from where
+it stopped. To undo it, delete `~/.safmc`.
+
+If you skip this step, the first `run` or `suite` offers to do it.
+
+| option | what it does |
+|---|---|
+| `--dry-run` | only says what it would do |
+| `--yes` | downloads and builds without asking (still never installs system tools by itself) |
+| `--dir FOLDER` | puts PX4 somewhere else |
+
+**Where it has been tried.** From an empty folder on Ubuntu 24.04 (x86-64). The Mac path follows PX4's own
+v1.16 guide but **has not been tried on a Mac**. If the build fails on Apple silicon, PX4's guide says to
+[open the Terminal with Rosetta](https://docs.px4.io/v1.16/en/dev_setup/dev_env_mac) and run it there. On
+Windows, use WSL2.
+
+**Your own PX4 build.** Set `PX4_DIR` to its folder (or pass `--px4`), apply `px4_patches/*.patch`, and
+install `requirements-sitl.txt` in the simulator's Python. It wins over the one `setup` made.
+
+**Why not a ready-made PX4?** PX4 publishes ready-built SITL packages and Docker images only for versions
+newer than v1.16.0. Drone 6 flies v1.16.0 and needs the fix below, so a ready-made one would test other
+firmware.
 
 Why the patch: stock v1.16.0 never starts optical flow fusion when `EKF2_HGT_REF=2` (range
 height) and there is no GPS, so a flow-only drone has no position and PX4 refuses Offboard. PX4
@@ -30,6 +57,7 @@ its own fix for the same thing; the upstream one stands in for it here.
 ## Commands
 
 ```
+python -m safmc_sim.px4sitl setup                       # once: get and build PX4
 python -m safmc_sim.px4sitl check                       # PX4 build, flow fix, pymavlink
 python -m safmc_sim.px4sitl list                        # scenarios
 python -m safmc_sim.px4sitl run --scenario s1_force_disarm --drones 3
@@ -100,6 +128,11 @@ every parameter; each report states "0 differ". Re-extract from another log with
 | kill switch | motors off 0.12 s, on the floor 0.36 s | not modelled |
 | RC loss | flight termination after `COM_RC_LOSS_T` 0.5 s: motors off 0.7 s, on the floor 0.95 s | not modelled |
 
+**Flown again on 27 Dec 2026**, once with a full PX4 clone and once with the copy `setup` makes: every
+scenario ended the same way, with the same modes and failsafes and the times above within 0.3 s. Drift is
+not repeatable to the centimetre, even with the same seed, because PX4 runs as a separate process: over
+four runs the 3 s flow loss drifted 2 to 12 cm, and over three runs the 10 s one drifted 0.6 to 1.0 m.
+
 Step response (1.5 m, three drones): PX4 reaches 90 % in 2.3-2.4 s with 2-12 cm overshoot and peaks
 at 0.80-0.86 m/s; the sim's cascade takes 2.27 s with 4-16 cm and 0.79-0.84 m/s. PX4's estimate
 reads 4-5 cm long after the move (2 % flow over-read with `SENS_FLOW_SCALE`).
@@ -141,4 +174,5 @@ How PX4 differs from the sim's controller:
 - `runner.py`: scenarios, the ESP stand-in, recording and outcome measures.
 - `compare.py`: the same timeline on the fast sim's `dynamics.Swarm`.
 - `report.py`, `params.py`, `__main__.py`.
-- `px4_patches/`: the EKF2 patch and the build script.
+- `install.py`: the `setup` command, and finding the PX4 it made.
+- `px4_patches/`: the EKF2 fix.
