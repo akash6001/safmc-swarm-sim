@@ -78,9 +78,9 @@ To rebuild the data from raw logs: `python -m safmc_sim flights build --vicon DI
   Calibrate `SENS_FLOW_SCALE` on every drone: the error crosses zero near 0.886 on drone 6. The Vicon room is gone,
   so use tape: fly a marked 5 m course forward and sideways with PX4 logging on, and measure each landing.
 - **The venue is unknown.** Radio walls, 2.4 GHz traffic and floor texture can't be measured before the
-  competition. Compare strategies on `venue_stress.yaml` too, and pick one that keeps its lead on both. On five
-  fields on 27 Dec, `zone_split` averaged 15.6 points there against 22.6 on the default. That is too few fields to
-  be sure how big the loss is.
+  competition. Compare strategies on `venue_stress.yaml` too, and pick one that keeps its lead on both. On ten
+  fields on 27 Dec, `zone_split` scored about the same on both (18.6 and 18.8), but 0.8 drones a mission crashed in
+  the harsh venue, and none on the default.
 - **The floor in the distance readings.** Drone 8's recordings show no floor at all, and why isn't known. A matte
   competition floor could differ. The effect on maps should be small, because the map only uses rows 2-5 of the
   sensor, at least two of them within 10 cm of each other, up to 2.5 m
