@@ -18,6 +18,7 @@ import numpy as np
 
 from . import params as PP
 from .bridge import Drone, EspLink, Lockstep, Px4Process, SimLink, find_px4, mode_name, sitl_redefaulted
+from .install import NOT_SET_UP
 from .quad import Quad, QuadParams
 
 SP_HZ = 20          # ESP offboard setpoint rate [assume]
@@ -233,8 +234,7 @@ def run_scenario(sc: Scenario, n: int = 3, seed: int = 0, out_dir: str = "result
     """Run one scenario on PX4 SITL. Returns the summary dict (also written to out_dir/summary.json)."""
     build = build or find_px4()
     if build is None:
-        raise RuntimeError("PX4 SITL build not found: set PX4_DIR to a PX4-Autopilot tree built with "
-                           "`make px4_sitl_default` (see docs/px4_sitl.md)")
+        raise RuntimeError(NOT_SET_UP)
     os.makedirs(out_dir, exist_ok=True)
     rng = np.random.default_rng(seed)
     P = PP.read_overlay(overlay)

@@ -32,6 +32,7 @@ import numpy as np
 os.environ.setdefault("MAVLINK20", "1")
 from pymavlink.dialects.v20 import common as mav  # noqa: E402
 
+from .install import find_px4  # noqa: E402,F401
 from .quad import Quad  # noqa: E402
 
 PX4_MAIN = {1: "MANUAL", 2: "ALTCTL", 3: "POSCTL", 4: "AUTO", 5: "ACRO", 6: "OFFBOARD", 7: "STAB", 8: "RATTITUDE", 9: "SIMPLE", 10: "TERMINATION"}
@@ -273,19 +274,6 @@ def sitl_redefaulted(build: str) -> set:
                 continue
             names.update(re.findall(r"param set-default(?:\s+-s)?\s+([A-Z0-9_]+)", txt))
     return names
-
-
-def find_px4(px4_dir: str | None = None) -> str | None:
-    """Path to the SITL build (…/build/px4_sitl_default), or None."""
-    cands = [px4_dir, os.environ.get("PX4_SITL_BUILD"), os.environ.get("PX4_DIR"),
-             os.path.expanduser("~/PX4-Autopilot"), "/home/user/px4src/PX4-Autopilot"]
-    for c in cands:
-        if not c:
-            continue
-        for b in (c, os.path.join(c, "build", "px4_sitl_default")):
-            if os.path.exists(os.path.join(b, "bin", "px4")) and os.path.isdir(os.path.join(b, "etc")):
-                return os.path.abspath(b)
-    return None
 
 
 class Px4Process:
