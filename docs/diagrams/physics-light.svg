@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 422" width="890" height="422" role="img" aria-label="How a drone moves, and how PX4 steers by its own estimate" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0" y="0" width="890" height="422" rx="18" fill="#f6f8fa"/>
+<path d="M250 71.0L334 71.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 76.5L334 71.0L326.0 65.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M556 71.0L640 71.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M632.0 76.5L640 71.0L632.0 65.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M701.0 114L701.0 129.0Q701.0 141.0 689.0 141.0L517.0 141.0Q505.0 141.0 505.0 153.0L505.0 168" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M499.5 160.0L505.0 168L510.5 160.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M395.0 168L395.0 114" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M400.5 122.0L395.0 114L389.5 122.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M334 211.0L250 211.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M258.0 205.5L250 211.0L258.0 216.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M801.0 114L801.0 168" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M795.5 160.0L801.0 168L806.5 160.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M862 71.0L869.0 71.0Q876.0 71.0 876.0 83.0L876.0 339.0Q876.0 351.0 869.0 351.0L862 351.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M870.0 345.5L862 351.0L870.0 356.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="28" y="30" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="28" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="51" r="6" fill="#2563eb"/>
+<text x="64" y="56.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Where to fly</text>
+<text x="64" y="75.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">set_setpoint_L</text>
+<rect x="334" y="30" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="28" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="51" r="6" fill="#e8590c"/>
+<text x="370" y="56.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">PX4 position and</text>
+<text x="370" y="75.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">speed control</text>
+<text x="370" y="94.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_control_and_integrate</text>
+<rect x="640" y="30" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="640" y="28" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="660" cy="51" r="6" fill="#e8590c"/>
+<text x="676" y="56.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">True motion: lag,</text>
+<text x="676" y="75.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">drag, turbulence</text>
+<text x="676" y="94.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_control_and_integrate</text>
+<rect x="334" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="191" r="6" fill="#e8590c"/>
+<text x="370" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">PX4&#x27;s own estimate,</text>
+<text x="370" y="215.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">from optical flow</text>
+<text x="370" y="234.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_odometry</text>
+<rect x="28" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="191" r="6" fill="#2563eb"/>
+<text x="64" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Where am I?</text>
+<text x="64" y="215.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">loc/</text>
+<rect x="640" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="640" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="660" cy="191" r="6" fill="#e8590c"/>
+<text x="676" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Hit a wall, the net</text>
+<text x="676" y="215.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">or a drone?</text>
+<text x="676" y="234.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_collisions</text>
+<rect x="640" y="310" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="640" y="308" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="660" cy="331" r="6" fill="#e8590c"/>
+<text x="676" y="336.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Battery use</text>
+<text x="676" y="355.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_battery</text>
+<rect x="575.2" y="59.0" width="45.6" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="598.0" y="75.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">tilt</text>
+<rect x="576.8" y="129.0" width="52.5" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="603.0" y="145.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">speed</text>
+<rect x="358.4" y="129.0" width="73.2" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="395.0" y="145.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">estimate</text>
+</svg>
