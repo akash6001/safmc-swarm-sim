@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 562" width="890" height="562" role="img" aria-label="From a goal to the point PX4 is told to fly to" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0" y="0" width="890" height="562" rx="18" fill="#151b23"/>
+<path d="M250 71.0L334 71.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 76.5L334 71.0L326.0 65.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M556 71.0L640 71.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M632.0 76.5L640 71.0L632.0 65.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M751.0 114L751.0 168" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M745.5 160.0L751.0 168L756.5 160.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M640 211.0L556 211.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M564.0 205.5L556 211.0L564.0 216.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M334 211.0L250 211.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M258.0 205.5L250 211.0L258.0 216.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M751.0 254L751.0 308" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M745.5 300.0L751.0 308L756.5 300.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M445.0 254L445.0 269.0Q445.0 281.0 457.0 281.0L679.0 281.0Q691.0 281.0 691.0 293.0L691.0 308" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M685.5 300.0L691.0 308L696.5 300.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M640 351.0L556 351.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M564.0 345.5L556 351.0L564.0 356.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M334 351.0L250 351.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M258.0 345.5L250 351.0L258.0 356.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 394L139.0 448" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 440.0L139.0 448L144.5 440.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 491.0L334 491.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 496.5L334 491.0L326.0 485.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="28" y="30" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="28" y="28" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="48" cy="51" r="6" fill="#4d86f7"/>
+<text x="64" y="56.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Goal</text>
+<text x="64" y="75.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Agent._fly_to</text>
+<rect x="334" y="30" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="334" y="28" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="354" cy="51" r="6" fill="#4d86f7"/>
+<text x="370" y="56.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Stay clear of walls,</text>
+<text x="370" y="75.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">avoid unknown cells</text>
+<text x="370" y="94.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">cost_map</text>
+<rect x="640" y="30" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="640" y="28" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="660" cy="51" r="6" fill="#4d86f7"/>
+<text x="676" y="56.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Shortest routes</text>
+<text x="676" y="75.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">to everywhere</text>
+<text x="676" y="94.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">distances</text>
+<rect x="640" y="170" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="640" y="168" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="660" cy="191" r="6" fill="#4d86f7"/>
+<text x="676" y="196.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Route to the goal,</text>
+<text x="676" y="215.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">straightened</text>
+<text x="676" y="234.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">path_to</text>
+<rect x="334" y="170" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="334" y="168" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="354" cy="191" r="6" fill="#4d86f7"/>
+<text x="370" y="196.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">No route? Allow a</text>
+<text x="370" y="215.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">tighter squeeze</text>
+<text x="370" y="234.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">relaxed_cost</text>
+<rect x="28" y="170" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="28" y="168" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="48" cy="191" r="6" fill="#4d86f7"/>
+<text x="64" y="196.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Still none: give up</text>
+<text x="64" y="215.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">fly_to is False</text>
+<rect x="640" y="310" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="640" y="308" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="660" cy="331" r="6" fill="#4d86f7"/>
+<text x="676" y="336.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Aim a little way</text>
+<text x="676" y="355.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">along the route</text>
+<text x="676" y="374.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">carrot_on_path</text>
+<rect x="334" y="310" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="334" y="308" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="354" cy="331" r="6" fill="#4d86f7"/>
+<text x="370" y="336.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Give way at</text>
+<text x="370" y="355.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">the doorway</text>
+<text x="370" y="374.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_doorway</text>
+<rect x="28" y="310" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="28" y="308" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="48" cy="331" r="6" fill="#4d86f7"/>
+<text x="64" y="336.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Slow, stop or back off</text>
+<text x="64" y="355.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">from close readings</text>
+<text x="64" y="374.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">reactive</text>
+<rect x="28" y="450" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="28" y="448" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="48" cy="471" r="6" fill="#4d86f7"/>
+<text x="64" y="476.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Keep away</text>
+<text x="64" y="495.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">from teammates</text>
+<text x="64" y="514.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">inter_drone</text>
+<rect x="334" y="450" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="334" y="448" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="354" cy="471" r="6" fill="#f0732e"/>
+<text x="370" y="476.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Where to fly,</text>
+<text x="370" y="495.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">to PX4</text>
+<text x="370" y="514.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">set_setpoint_L</text>
+<rect x="724.8" y="269.0" width="52.5" height="24" rx="12" fill="#212a35" stroke="#364250"/>
+<text x="751.0" y="285.5" font-size="13" font-weight="400" fill="#f0f3f6" text-anchor="middle">found</text>
+<rect x="541.8" y="269.0" width="52.5" height="24" rx="12" fill="#212a35" stroke="#364250"/>
+<text x="568.0" y="285.5" font-size="13" font-weight="400" fill="#f0f3f6" text-anchor="middle">found</text>
+</svg>

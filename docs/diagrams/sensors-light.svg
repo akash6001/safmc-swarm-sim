@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 562" width="890" height="562" role="img" aria-label="How readings are made and what they are used for" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0" y="0" width="890" height="562" rx="18" fill="#f6f8fa"/>
+<path d="M139.0 114L139.0 168" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 160.0L139.0 168L144.5 160.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M445.0 114L445.0 168" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M439.5 160.0L445.0 168L450.5 160.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179.0 114L179.0 129.0Q179.0 141.0 191.0 141.0L473.0 141.0Q485.0 141.0 485.0 153.0L485.0 168" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M479.5 160.0L485.0 168L490.5 160.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M405.0 114L405.0 129.0Q405.0 141.0 393.0 141.0L111.0 141.0Q99.0 141.0 99.0 153.0L99.0 168" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M93.5 160.0L99.0 168L104.5 160.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 254L139.0 308" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 300.0L139.0 308L144.5 300.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M445.0 254L445.0 308" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M439.5 300.0L445.0 308L450.5 300.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 394L139.0 448" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 440.0L139.0 448L144.5 440.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 394L139.0 409.0Q139.0 421.0 151.0 421.0L433.0 421.0Q445.0 421.0 445.0 433.0L445.0 448" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M439.5 440.0L445.0 448L450.5 440.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 394L139.0 409.0Q139.0 421.0 151.0 421.0L739.0 421.0Q751.0 421.0 751.0 433.0L751.0 448" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M745.5 440.0L751.0 448L756.5 440.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="28" y="30" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="28" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="51" r="6" fill="#e8590c"/>
+<text x="64" y="56.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">True position</text>
+<text x="64" y="75.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">and tilt</text>
+<text x="64" y="94.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Swarm.p, lean</text>
+<rect x="334" y="30" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="28" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="51" r="6" fill="#e8590c"/>
+<text x="370" y="56.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Real walls, markers,</text>
+<text x="370" y="75.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">other drones</text>
+<text x="370" y="94.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">arena.py</text>
+<rect x="28" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="191" r="6" fill="#e8590c"/>
+<text x="64" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Send out 64 columns</text>
+<text x="64" y="215.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">of 4 beams</text>
+<text x="64" y="234.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">ToFRing.scan</text>
+<rect x="334" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="191" r="6" fill="#e8590c"/>
+<text x="370" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Marker in view, large</text>
+<text x="370" y="215.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">and sharp enough?</text>
+<text x="370" y="234.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Camera.detect</text>
+<rect x="28" y="310" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="308" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="331" r="6" fill="#e8590c"/>
+<text x="64" y="336.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Add misses, noise and</text>
+<text x="64" y="355.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">wild readings</text>
+<text x="64" y="374.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">ToFRing.scan</text>
+<rect x="334" y="310" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="308" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="331" r="6" fill="#2563eb"/>
+<text x="370" y="336.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Seen twice in 2 s:</text>
+<text x="370" y="355.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">a marker is found</text>
+<text x="370" y="374.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Agent.on_tag</text>
+<rect x="28" y="450" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="448" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="471" r="6" fill="#2563eb"/>
+<text x="64" y="476.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Middle value: where</text>
+<text x="64" y="495.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">am I? 15 Hz</text>
+<text x="64" y="514.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_tof_jobs</text>
+<rect x="334" y="450" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="448" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="471" r="6" fill="#2563eb"/>
+<text x="370" y="476.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Rows that agree:</text>
+<text x="370" y="495.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">the map, 5 Hz</text>
+<text x="370" y="514.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">firmware_columns</text>
+<rect x="640" y="450" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="640" y="448" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="660" cy="471" r="6" fill="#2563eb"/>
+<text x="676" y="476.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Nearest value: keep</text>
+<text x="676" y="495.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">clear, 15 Hz</text>
+<text x="676" y="514.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_tof_jobs</text>
+<rect x="422.2" y="269.0" width="45.6" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="445.0" y="285.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">5 Hz</text>
+</svg>

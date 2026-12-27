@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 584 982" width="584" height="982" role="img" aria-label="What a drone decides, five times a second" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0" y="0" width="584" height="982" rx="18" fill="#f6f8fa"/>
+<path d="M139.0 114L139.0 168" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 160.0L139.0 168L144.5 160.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 254L139.0 308" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 300.0L139.0 308L144.5 300.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 394L139.0 448" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 440.0L139.0 448L144.5 440.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 534L139.0 588" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 580.0L139.0 588L144.5 580.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 674L139.0 728" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 720.0L139.0 728L144.5 720.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 814L139.0 868" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 860.0L139.0 868L144.5 860.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 211.0L334 211.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 216.5L334 211.0L326.0 205.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 351.0L334 351.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 356.5L334 351.0L326.0 345.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 491.0L334 491.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 496.5L334 491.0L326.0 485.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 631.0L334 631.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 636.5L334 631.0L326.0 625.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 771.0L334 771.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 776.5L334 771.0L326.0 765.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="28" y="30" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="28" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="51" r="6" fill="#2563eb"/>
+<text x="64" y="56.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Update position,</text>
+<text x="64" y="75.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">send beacon and map</text>
+<text x="64" y="94.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Agent.decide</text>
+<rect x="28" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="191" r="6" fill="#2563eb"/>
+<text x="64" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Battery or time</text>
+<text x="64" y="215.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">nearly gone?</text>
+<text x="64" y="234.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_battery_or_deadline</text>
+<rect x="334" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="191" r="6" fill="#2563eb"/>
+<text x="370" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Leave any report box,</text>
+<text x="370" y="215.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">then land</text>
+<text x="370" y="234.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_battery_or_deadline</text>
+<rect x="28" y="310" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="308" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="331" r="6" fill="#2563eb"/>
+<text x="64" y="336.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">A reporter, and</text>
+<text x="64" y="355.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">time to report?</text>
+<text x="64" y="374.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_do_report</text>
+<rect x="334" y="310" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="308" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="331" r="6" fill="#2563eb"/>
+<text x="370" y="336.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Land in the box</text>
+<text x="370" y="355.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">for the count</text>
+<text x="370" y="374.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_do_report</text>
+<rect x="28" y="450" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="448" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="471" r="6" fill="#2563eb"/>
+<text x="64" y="476.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Does the strategy</text>
+<text x="64" y="495.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">take over?</text>
+<text x="64" y="514.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">on_decide</text>
+<rect x="334" y="450" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="448" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="471" r="6" fill="#475569"/>
+<text x="370" y="476.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Your strategy</text>
+<text x="370" y="495.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">flies the drone</text>
+<text x="370" y="514.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">strategies/</text>
+<rect x="28" y="590" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="588" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="611" r="6" fill="#2563eb"/>
+<text x="64" y="616.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">At the task&#x27;s</text>
+<text x="64" y="635.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">landing spot?</text>
+<text x="64" y="654.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_approach</text>
+<rect x="334" y="590" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="588" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="611" r="6" fill="#2563eb"/>
+<text x="370" y="616.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Land there</text>
+<text x="370" y="635.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_approach</text>
+<rect x="28" y="730" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="728" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="751" r="6" fill="#2563eb"/>
+<text x="64" y="756.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Bid for the best task.</text>
+<text x="64" y="775.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Won one?</text>
+<text x="64" y="794.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_allocate</text>
+<rect x="334" y="730" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="728" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="751" r="6" fill="#2563eb"/>
+<text x="370" y="756.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Fly to its</text>
+<text x="370" y="775.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">landing spot</text>
+<text x="370" y="794.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_fly_to</text>
+<rect x="28" y="870" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="868" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="891" r="6" fill="#2563eb"/>
+<text x="64" y="896.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">Search</text>
+<text x="64" y="915.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Strategy.search</text>
+<rect x="123.1" y="269.0" width="31.8" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="139.0" y="285.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">no</text>
+<rect x="123.1" y="409.0" width="31.8" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="139.0" y="425.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">no</text>
+<rect x="123.1" y="549.0" width="31.8" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="139.0" y="565.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">no</text>
+<rect x="123.1" y="689.0" width="31.8" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="139.0" y="705.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">no</text>
+<rect x="123.1" y="829.0" width="31.8" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="139.0" y="845.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">no</text>
+<rect x="272.6" y="199.0" width="38.7" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="292.0" y="215.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">yes</text>
+<rect x="272.6" y="339.0" width="38.7" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="292.0" y="355.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">yes</text>
+<rect x="272.6" y="479.0" width="38.7" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="292.0" y="495.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">yes</text>
+<rect x="272.6" y="619.0" width="38.7" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="292.0" y="635.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">yes</text>
+<rect x="272.6" y="759.0" width="38.7" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="292.0" y="775.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">yes</text>
+</svg>

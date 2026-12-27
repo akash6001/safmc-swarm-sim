@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1070 800" width="1070" height="800" role="img" aria-label="The simulated world, what each drone does with its readings, and the score" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0" y="0" width="1070" height="800" rx="18" fill="#f6f8fa"/>
+<rect x="24" y="24" width="332" height="620" rx="20" fill="#fff1e6"/>
+<rect x="472" y="212" width="576" height="420" rx="20" fill="#e8f0ff"/>
+<rect x="464" y="220" width="576" height="420" rx="20" fill="#d3e2ff"/>
+<rect x="456" y="228" width="576" height="416" rx="20" fill="#e8f0ff"/>
+<text x="60" y="60" font-size="19" font-weight="700" fill="#e8590c" text-anchor="start">The simulated world</text>
+<text x="60" y="82" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">what is really true</text>
+<text x="480" y="264" font-size="19" font-weight="700" fill="#2563eb" text-anchor="start">Inside every drone</text>
+<text x="480" y="286" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">only what it can sense, hear and work out</text>
+<path d="M480 144L328 144" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M336.0 138.5L328 144L336.0 149.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M194 186L194 306" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M188.5 298.0L194 306L199.5 298.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M194 418L194 390" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M199.5 398.0L194 390L188.5 398.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M328 348L480 348" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M472.0 353.5L480 348L472.0 342.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M726 348L750 348" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M742.0 353.5L750 348L742.0 342.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M879 390L879 418" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M873.5 410.0L879 418L884.5 410.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 460L726 460" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M734.0 454.5L726 460L734.0 465.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M480 460L328 460" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M336.0 454.5L328 460L336.0 465.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M328 578L538.0 578.0Q550 578 550.0 566.0L550 502" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M555.5 510.0L550 502L544.5 510.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M336.0 572.5L328 578L336.0 583.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 578L672.0 578.0Q660 578 660.0 566.0L660 502" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M665.5 510.0L660 502L654.5 510.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 460L50.0 460.0Q40 460 40.0 472.0L40.0 700.0Q40 712 50.0 712.0L60 712" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M52.0 717.5L60 712L52.0 706.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="480" y="104" width="246" height="84" rx="12" fill="#000" opacity=".10"/><rect x="480" y="102" width="246" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="494" y="122.0" width="44" height="44" rx="11" fill="#475569"/><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" transform="translate(502,130.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="551" y="141.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Settings, seed</text>
+<text x="551" y="161.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">configs/</text>
+<text x="750" y="140" font-size="16" font-weight="600" fill="#1f2328" text-anchor="start">You choose the settings.</text>
+<text x="750" y="163" font-size="16" font-weight="400" fill="#59636e" text-anchor="start">The seed decides the field.</text>
+<rect x="60" y="104" width="268" height="84" rx="12" fill="#000" opacity=".10"/><rect x="60" y="102" width="268" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="74" y="122.0" width="44" height="44" rx="11" fill="#e8590c"/><path d="M4 4h16v16H4zM4 10h7M14 4v9M14 17v3" transform="translate(82,130.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="131" y="141.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Arena</text>
+<text x="131" y="161.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">arena.py</text>
+<rect x="60" y="308" width="268" height="84" rx="12" fill="#000" opacity=".10"/><rect x="60" y="306" width="268" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="74" y="326.0" width="44" height="44" rx="11" fill="#e8590c"/><path d="M12 19v-3M8.5 13a5 5 0 0 1 7 0M5.5 9.5a9.5 9.5 0 0 1 13 0M10.5 19h3" transform="translate(82,334.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="131" y="345.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Sensors</text>
+<text x="131" y="365.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">sensors.py</text>
+<rect x="60" y="420" width="268" height="84" rx="12" fill="#000" opacity=".10"/><rect x="60" y="418" width="268" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="74" y="438.0" width="44" height="44" rx="11" fill="#e8590c"/><path d="M9 10h6v4H9zM9 10 6.500 7.500M15 10l2.500-2.500M9 14l-2.500 2.500M15 14l2.500 2.500M3 6h6M15 6h6M3 18h6M15 18h6" transform="translate(82,446.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="131" y="457.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Drones and PX4</text>
+<text x="131" y="477.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">dynamics.py</text>
+<rect x="60" y="538" width="268" height="84" rx="12" fill="#000" opacity=".10"/><rect x="60" y="536" width="268" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="74" y="556.0" width="44" height="44" rx="11" fill="#e8590c"/><path d="M12 13v7M8 16a5.500 5.500 0 0 1 0-8M16 8a5.500 5.500 0 0 1 0 8M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14M12 12.500v-1" transform="translate(82,564.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="131" y="575.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Radio</text>
+<text x="131" y="595.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">radio.py</text>
+<rect x="480" y="308" width="246" height="84" rx="12" fill="#000" opacity=".10"/><rect x="480" y="306" width="246" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="494" y="326.0" width="44" height="44" rx="11" fill="#2563eb"/><path d="M12 21s6.500-6 6.500-11a6.500 6.500 0 0 0-13 0c0 5 6.500 11 6.500 11zM12 12.200v-4.400M9.800 10h4.400" transform="translate(502,334.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="551" y="345.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Where am I?</text>
+<text x="551" y="365.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">loc/</text>
+<rect x="750" y="308" width="258" height="84" rx="12" fill="#000" opacity=".10"/><rect x="750" y="306" width="258" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="764" y="326.0" width="44" height="44" rx="11" fill="#2563eb"/><path d="M3.500 6.500 9 4l6 2.500L20.500 4v13.500L15 20l-6-2.500L3.500 20zM9 4v13.500M15 6.500V20" transform="translate(772,334.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="821" y="345.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Map</text>
+<text x="821" y="365.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">mapping.py</text>
+<rect x="750" y="420" width="258" height="84" rx="12" fill="#000" opacity=".10"/><rect x="750" y="418" width="258" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="764" y="438.0" width="44" height="44" rx="11" fill="#2563eb"/><path d="M6 18.500h9a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h9M4 18.500h.1M18 4.500l-2-2M18 4.500l-2 2" transform="translate(772,446.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="821" y="457.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Route</text>
+<text x="821" y="477.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">planning.py</text>
+<rect x="480" y="420" width="246" height="84" rx="12" fill="#000" opacity=".10"/><rect x="480" y="418" width="246" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="494" y="438.0" width="44" height="44" rx="11" fill="#2563eb"/><path d="M6 21V4M6 5h11l-2.500 4L17 13H6" transform="translate(502,446.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="551" y="457.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">What next?</text>
+<text x="551" y="477.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">agent.py</text>
+<rect x="750" y="538" width="258" height="84" rx="12" fill="#000" opacity=".10"/><rect x="750" y="536" width="258" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="764" y="556.0" width="44" height="44" rx="11" fill="#475569"/><path d="M8.500 7 3.500 12l5 5M15.500 7l5 5-5 5M13.500 5l-3 14" transform="translate(772,564.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="821" y="575.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Your strategy</text>
+<text x="821" y="595.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">strategies/</text>
+<rect x="60" y="672" width="268" height="84" rx="12" fill="#000" opacity=".10"/><rect x="60" y="670" width="268" height="84" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<rect x="74" y="690.0" width="44" height="44" rx="11" fill="#475569"/><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4.500 3.500 4.500M17 6h3c0 3-1 4.500-3.500 4.500M12 14v3.500M8.500 20h7" transform="translate(82,698.0) scale(1.167)" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="131" y="709.0" font-size="18" font-weight="650" fill="#1f2328" text-anchor="start">Score and replay</text>
+<text x="131" y="729.0" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">scoring.py</text>
+<text x="480" y="706" font-size="16" font-weight="600" fill="#1f2328" text-anchor="start">Scored by where drones really landed,</text>
+<text x="480" y="729" font-size="16" font-weight="400" fill="#59636e" text-anchor="start">not by where they think they landed.</text>
+<rect x="126.3" y="234.0" width="135.3" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="194.0" y="250.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">walls and markers</text>
+<rect x="367.4" y="336.0" width="73.2" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="404.0" y="352.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">readings</text>
+<rect x="353.6" y="448.0" width="100.8" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="404.0" y="464.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">where to fly</text>
+<rect x="367.4" y="566.0" width="73.2" height="24" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<text x="404.0" y="582.5" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">messages</text>
+</svg>
