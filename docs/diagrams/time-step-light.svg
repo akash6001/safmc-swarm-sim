@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 422" width="890" height="422" role="img" aria-label="The eight steps of one simulator tick" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0" y="0" width="890" height="422" rx="18" fill="#f6f8fa"/>
+<path d="M250 71.0L334 71.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 76.5L334 71.0L326.0 65.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M556 71.0L640 71.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M632.0 76.5L640 71.0L632.0 65.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M751.0 114L751.0 168" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M745.5 160.0L751.0 168L756.5 160.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M640 211.0L556 211.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M564.0 205.5L556 211.0L564.0 216.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M334 211.0L250 211.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M258.0 205.5L250 211.0L258.0 216.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 254L139.0 308" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 300.0L139.0 308L144.5 300.0" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 351.0L334 351.0" fill="none" stroke="#7d8894" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 356.5L334 351.0L326.0 345.5" fill="none" stroke="#7d8894" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="28" y="30" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="28" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="51" r="6" fill="#e8590c"/>
+<text x="64" y="56.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">1. Take-offs</text>
+<text x="64" y="75.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">command_takeoff</text>
+<rect x="334" y="30" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="28" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="51" r="6" fill="#e8590c"/>
+<text x="370" y="56.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">2. Physics and PX4</text>
+<text x="370" y="75.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">30 Hz</text>
+<text x="370" y="94.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Swarm.step</text>
+<rect x="640" y="30" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="640" y="28" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="660" cy="51" r="6" fill="#e8590c"/>
+<text x="676" y="56.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">3. Distance scan</text>
+<text x="676" y="75.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">15 Hz</text>
+<text x="676" y="94.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">ToFRing.scan</text>
+<rect x="640" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="640" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="660" cy="191" r="6" fill="#e8590c"/>
+<text x="676" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">4. Camera</text>
+<text x="676" y="215.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">5 Hz</text>
+<text x="676" y="234.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Camera.detect</text>
+<rect x="334" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="191" r="6" fill="#e8590c"/>
+<text x="370" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">5. Radio</text>
+<text x="370" y="215.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">20 Hz</text>
+<text x="370" y="234.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">PacketNetwork.step</text>
+<rect x="28" y="170" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="168" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="191" r="6" fill="#2563eb"/>
+<text x="64" y="196.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">6. Decisions</text>
+<text x="64" y="215.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">5 Hz</text>
+<text x="64" y="234.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_decide_job</text>
+<rect x="28" y="310" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="28" y="308" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="48" cy="331" r="6" fill="#2563eb"/>
+<text x="64" y="336.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">7. Run each drone&#x27;s</text>
+<text x="64" y="355.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">queued jobs, 30 Hz</text>
+<text x="64" y="374.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">ComputeSystem.advance</text>
+<rect x="334" y="310" width="222" height="86" rx="12" fill="#000" opacity=".10"/><rect x="334" y="308" width="222" height="86" rx="12" fill="#ffffff" stroke="#d8dee4"/>
+<circle cx="354" cy="331" r="6" fill="#475569"/>
+<text x="370" y="336.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">8. Record, then start</text>
+<text x="370" y="355.5" font-size="15.5" font-weight="650" fill="#1f2328" text-anchor="start">the next step</text>
+<text x="370" y="374.5" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Simulation.run</text>
+</svg>

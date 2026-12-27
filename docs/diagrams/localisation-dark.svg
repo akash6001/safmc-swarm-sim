@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 890 422" width="890" height="422" role="img" aria-label="How a drone works out where it is" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0" y="0" width="890" height="422" rx="18" fill="#151b23"/>
+<path d="M139.0 114L139.0 168" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 160.0L139.0 168L144.5 160.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M445.0 114L445.0 168" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M439.5 160.0L445.0 168L450.5 160.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179.0 114L179.0 129.0Q179.0 141.0 191.0 141.0L473.0 141.0Q485.0 141.0 485.0 153.0L485.0 168" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M479.5 160.0L485.0 168L490.5 160.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M405.0 114L405.0 129.0Q405.0 141.0 393.0 141.0L111.0 141.0Q99.0 141.0 99.0 153.0L99.0 168" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M93.5 160.0L99.0 168L104.5 160.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M139.0 254L139.0 308" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M133.5 300.0L139.0 308L144.5 300.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M495.0 254L495.0 269.0Q495.0 281.0 483.0 281.0L201.0 281.0Q189.0 281.0 189.0 293.0L189.0 308" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M183.5 300.0L189.0 308L194.5 300.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 351.0L334 351.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 356.5L334 351.0L326.0 345.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M556 351.0L640 351.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M632.0 356.5L640 351.0L632.0 345.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="28" y="30" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="28" y="28" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="48" cy="51" r="6" fill="#f0732e"/>
+<text x="64" y="56.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">PX4 odometry</text>
+<text x="64" y="75.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">15 Hz</text>
+<text x="64" y="94.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">_odometry</text>
+<rect x="334" y="30" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="334" y="28" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="354" cy="51" r="6" fill="#f0732e"/>
+<text x="370" y="56.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Distances</text>
+<text x="370" y="75.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">15 Hz</text>
+<text x="370" y="94.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">ToFRing.scan</text>
+<rect x="28" y="170" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="28" y="168" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="48" cy="191" r="6" fill="#4d86f7"/>
+<text x="64" y="196.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">AMCL: match the scan</text>
+<text x="64" y="215.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">to the booklet&#x27;s map</text>
+<text x="64" y="234.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">loc/mcl.py</text>
+<rect x="334" y="170" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="334" y="168" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="354" cy="191" r="6" fill="#4d86f7"/>
+<text x="370" y="196.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">NanoSLAM: build a</text>
+<text x="370" y="215.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">map while flying</text>
+<text x="370" y="234.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">loc/nanoslam.py</text>
+<rect x="28" y="310" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="28" y="308" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="48" cy="331" r="6" fill="#4d86f7"/>
+<text x="64" y="336.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Pick one by the area</text>
+<text x="64" y="355.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">the drone thinks it&#x27;s in</text>
+<text x="64" y="374.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Hybrid._pick</text>
+<rect x="334" y="310" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="334" y="308" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="354" cy="331" r="6" fill="#4d86f7"/>
+<text x="370" y="336.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Hold the correction</text>
+<text x="370" y="355.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">until the next one</text>
+<text x="370" y="374.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Published</text>
+<rect x="640" y="310" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="640" y="308" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="660" cy="331" r="6" fill="#4d86f7"/>
+<text x="676" y="336.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Estimated position</text>
+<text x="676" y="355.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Agent.est</text>
+<rect x="95.5" y="269.0" width="87.0" height="24" rx="12" fill="#212a35" stroke="#364250"/>
+<text x="139.0" y="285.5" font-size="13" font-weight="400" fill="#f0f3f6" text-anchor="middle">known area</text>
+<rect x="291.6" y="269.0" width="100.8" height="24" rx="12" fill="#212a35" stroke="#364250"/>
+<text x="342.0" y="285.5" font-size="13" font-weight="400" fill="#f0f3f6" text-anchor="middle">unknown area</text>
+</svg>

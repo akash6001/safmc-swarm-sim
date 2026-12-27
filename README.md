@@ -9,34 +9,12 @@ narrow camera, lost radio messages and a small onboard computer.
 
 ## How it works
 
-<!-- same diagram as docs/architecture.md, section 1 -->
-```mermaid
-flowchart TB
-  CFG["Settings<br/>config.py, configs/,<br/>strategies/"]:::tool
-  ARENA["Arena<br/>arena.py"]:::truth
-  PHYS["Physics and PX4<br/>dynamics.py"]:::truth
-  SENS["Sensors<br/>sensors.py"]:::truth
-  LOC["Localisation<br/>loc/"]:::drone
-  MAP["Maps<br/>mapping.py"]:::drone
-  BRAIN["Mission logic<br/>and your strategy<br/>agent.py, strategies/"]:::drone
-  PLAN["Path planning<br/>planning.py"]:::drone
-  RADIO["Radio<br/>radio.py"]:::truth
-  SCORE["Score and records<br/>scoring.py,<br/>recorder.py"]:::tool
-  CFG -->|"settings and seed"| ARENA
-  ARENA -->|"walls, markers"| SENS
-  PHYS -->|"true poses"| SENS
-  SENS -->|"distances, 15 Hz"| LOC
-  SENS -->|"distances, 5 Hz"| MAP
-  LOC -->|"estimated pose"| MAP
-  MAP -->|"known walls"| PLAN
-  PLAN -->|"path"| BRAIN
-  RADIO <-->|"messages"| BRAIN
-  BRAIN -->|"where to fly, 5 Hz"| PHYS
-  PHYS -->|"final true positions"| SCORE
-  classDef truth fill:#ffe0c2,stroke:#b45309,color:#1f1300
-  classDef drone fill:#d6e6ff,stroke:#1d4ed8,color:#06163a
-  classDef tool fill:#e5e7eb,stroke:#4b5563,color:#111827
-```
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/diagrams/overview-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/diagrams/overview-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/overview-dark.svg">
+  <img src="docs/diagrams/overview-light.svg" alt="Block diagram: settings make the arena, sensors read the simulated world, each drone works out where it is, its map, its route and what to do next, and the score uses where drones really landed">
+</picture>
 
 - **Orange knows the truth:** real walls, real positions, which radio messages got lost.
 - **Blue is what one drone believes.** Every drone has its own copy, and it can be wrong.

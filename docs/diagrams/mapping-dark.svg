@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1196 422" width="1196" height="422" role="img" aria-label="How a drone builds its map and shares it" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0" y="0" width="1196" height="422" rx="18" fill="#151b23"/>
+<path d="M250 71.0L334 71.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 76.5L334 71.0L326.0 65.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 211.0L280.0 211.0Q292.0 211.0 292.0 199.0L292.0 83.0Q292.0 71.0 304.0 71.0L334 71.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 76.5L334 71.0L326.0 65.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 211.0L334 211.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M326.0 216.5L334 211.0L326.0 205.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M556 71.0L640 71.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M632.0 76.5L640 71.0L632.0 65.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M556 211.0L616.0 211.0Q628.0 211.0 628.0 199.0L628.0 83.0Q628.0 71.0 634.0 71.0L640 71.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M632.0 76.5L640 71.0L632.0 65.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M862 71.0L946 71.0" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M938.0 76.5L946 71.0L938.0 65.5" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M751.0 114L751.0 168" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M745.5 160.0L751.0 168L756.5 160.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M751.0 254L751.0 308" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M745.5 300.0L751.0 308L756.5 300.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M862 351.0L1045.0 351.0Q1057.0 351.0 1057.0 339.0L1057.0 254" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M1062.5 262.0L1057.0 254L1051.5 262.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M997.0 168L997.0 153.0Q997.0 141.0 985.0 141.0L703.0 141.0Q691.0 141.0 691.0 129.0L691.0 114" fill="none" stroke="#8391a0" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M696.5 122.0L691.0 114L685.5 122.0" fill="none" stroke="#8391a0" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="28" y="30" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="28" y="28" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="48" cy="51" r="6" fill="#f0732e"/>
+<text x="64" y="56.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Distance columns</text>
+<text x="64" y="75.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">5 Hz</text>
+<text x="64" y="94.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">firmware_columns</text>
+<rect x="28" y="170" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="28" y="168" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="48" cy="191" r="6" fill="#4d86f7"/>
+<text x="64" y="196.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Estimated position</text>
+<text x="64" y="215.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Agent.est</text>
+<rect x="334" y="30" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="334" y="28" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="354" cy="51" r="6" fill="#4d86f7"/>
+<text x="370" y="56.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Own fine map</text>
+<text x="370" y="75.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">0.1 m cells</text>
+<text x="370" y="94.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">OccGrid.update</text>
+<rect x="334" y="170" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="334" y="168" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="354" cy="191" r="6" fill="#4d86f7"/>
+<text x="370" y="196.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Floor the camera</text>
+<text x="370" y="215.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">has covered, 5 Hz</text>
+<text x="370" y="234.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">mark_searched</text>
+<rect x="640" y="30" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="640" y="28" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="660" cy="51" r="6" fill="#4d86f7"/>
+<text x="676" y="56.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Team map: free, wall</text>
+<text x="676" y="75.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">or unknown, 0.2 m</text>
+<text x="676" y="94.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">Knowledge</text>
+<rect x="946" y="30" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="946" y="28" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="966" cy="51" r="6" fill="#4d86f7"/>
+<text x="982" y="56.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Route and search</text>
+<text x="982" y="75.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">planning.py</text>
+<rect x="640" y="170" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="640" y="168" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="660" cy="191" r="6" fill="#4d86f7"/>
+<text x="676" y="196.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Cells that changed,</text>
+<text x="676" y="215.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">once a second</text>
+<text x="676" y="234.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">export_delta</text>
+<rect x="946" y="170" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="946" y="168" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="966" cy="191" r="6" fill="#4d86f7"/>
+<text x="982" y="196.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Teammates&#x27; cells,</text>
+<text x="982" y="215.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">by majority</text>
+<text x="982" y="234.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">merge_delta</text>
+<rect x="640" y="310" width="222" height="86" rx="12" fill="#000" opacity=".35"/><rect x="640" y="308" width="222" height="86" rx="12" fill="#212a35" stroke="#364250"/>
+<circle cx="660" cy="331" r="6" fill="#f0732e"/>
+<text x="676" y="336.5" font-size="15.5" font-weight="650" fill="#f0f3f6" text-anchor="start">Radio</text>
+<text x="676" y="355.5" font-size="12.5" font-weight="400" fill="#a3afbb" text-anchor="start" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">radio.py</text>
+<rect x="575.2" y="59.0" width="45.6" height="24" rx="12" fill="#212a35" stroke="#364250"/>
+<text x="598.0" y="75.5" font-size="13" font-weight="400" fill="#f0f3f6" text-anchor="middle">1 Hz</text>
+</svg>
