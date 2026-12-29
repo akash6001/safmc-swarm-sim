@@ -142,6 +142,29 @@ class HonestStrategy(Strategy):
 '''
 
 
+NUMPY = '''
+import numpy as np
+import numpy.ma as ma
+from numpy import linalg as LA
+from numpy.polynomial import Polynomial
+
+
+class XStrategy(Strategy):
+    def setup(self, world):
+        a = np.arange(12.0).reshape(3, 4)
+        out = [str(a), repr(a), f"{a[0]}", np.array2string(a), np.median(a), np.percentile(a, 30), np.nanmedian(a), LA.svd(a)[1],
+               np.linalg.lstsq(a, np.ones(3), rcond=None)[0], np.histogram(a), np.fft.fft(a), np.einsum("ij->i", a),
+               ma.masked_array(a, a > 3).mean(), Polynomial([1, 2])(3), np.cov(a), np.triu_indices(3), np.unique(a)]
+        assert len([str(x) for x in out]) == 17
+'''
+
+
+def test_numpy_works_after_files_are_closed_off(write):
+    p = write(NUMPY)
+    assert SA.static_check(p) == []
+    Simulation(make_config(None, {"strategy.path": str(p), **SHORT})).strategy.close()
+
+
 def test_honest_code_passes_and_flies(write):
     p = write(HONEST)
     assert SA.static_check(p) == []

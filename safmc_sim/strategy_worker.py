@@ -314,7 +314,8 @@ class Copy:
         def guarded(name, globals=None, locals=None, fromlist=(), level=0):
             if level == 0 and name == "safmc_sim.strategy_api":
                 return api if fromlist else pkg
-            if level == 0 and name in ALLOWED_IMPORTS | ALLOWED_SUBMODULES:
+            # by package: numpy's C code imports parts of itself through here (str of an array)
+            if level == 0 and name.split(".")[0] in ALLOWED_IMPORTS:
                 return real_import(name, globals, locals, fromlist, 0)
             raise ImportError(f"a strategy can't import '{name}'")
         safe = {n: getattr(builtins, n) for n in SAFE_BUILTINS if hasattr(builtins, n)}
