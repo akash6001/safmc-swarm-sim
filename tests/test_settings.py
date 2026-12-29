@@ -92,3 +92,6 @@ def test_command_line_gives_one_message():
     r = subprocess.run([sys.executable, "-m", "safmc_sim", "mc", "--seeds", "0", "--set", "comms.protocl=none"], cwd=SA.REPO_ROOT,
                        capture_output=True, text=True)
     assert r.returncode == 1 and r.stderr.startswith("error: unknown config key 'comms.protocl'") and "Traceback" not in r.stderr
+    r = subprocess.run([sys.executable, "-m", "safmc_sim", "record", "--strategy", "zone_spilt"], cwd=SA.REPO_ROOT,
+                       capture_output=True, text=True)
+    assert r.returncode == 1 and r.stderr.startswith("error: strategy 'zone_spilt' is not built in")

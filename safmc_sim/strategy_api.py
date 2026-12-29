@@ -142,6 +142,10 @@ CONFIG_ALLOWED = {
 }
 
 
+class StrategyMissing(FileNotFoundError):
+    """There is no strategy of that name."""
+
+
 class StrategyRejected(ValueError):
     """The strategy file fails the static check, so it is not run."""
 
@@ -441,7 +445,7 @@ def resolve_path(cfg):
         return p
     if st.name in BUILTIN:
         return None
-    raise FileNotFoundError(f"strategy '{st.name}' is not built in and {p} does not exist")
+    raise StrategyMissing(f"strategy '{st.name}' is not built in and {p} does not exist")
 
 
 _checked = {}       # (path, source hash) -> (problems, info); a file is checked again once it changes

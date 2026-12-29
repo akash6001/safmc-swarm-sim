@@ -46,10 +46,10 @@ def _overrides(sets):
 
 def main(argv=None):
     """Runs one command. Mistakes in the settings or the strategy end in one clear message."""
-    from .strategy_api import StrategyError, StrategyRejected
+    from .strategy_api import StrategyError, StrategyMissing, StrategyRejected
     try:
         return _main(argv)
-    except (ConfigError, StrategyRejected, StrategyError) as e:
+    except (ConfigError, StrategyMissing, StrategyRejected, StrategyError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
