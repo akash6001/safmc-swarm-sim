@@ -224,7 +224,7 @@ def test_scaffold(tmp_path, monkeypatch):
     shutil.copytree(SA.REPO_ROOT / "strategies" / "_template", tmp_path / "_template")
     monkeypatch.setattr(SA, "STRATEGIES_DIR", tmp_path)
     d = writer.scaffold("my_idea")
-    assert SA.strategy_class(d / "strategy.py").name == "my_idea"
+    assert SA.strategy_info(d / "strategy.py").name == "my_idea"
     assert SA.static_check(d / "strategy.py") == []
     assert "# my_idea" in (d / "spec.md").read_text()
     with pytest.raises(FileExistsError):

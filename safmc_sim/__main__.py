@@ -26,29 +26,35 @@ import argparse
 import json
 import sys
 
-from .config import DEFAULTS, make_config, parse_value, to_plain
+from .config import ConfigError, make_config, parse_value, to_plain
 
 
 def _seeds(s):
-    out = []
-    for part in s.split(","):
-        if "-" in part:
-            a, b = part.split("-")
-            out += list(range(int(a), int(b) + 1))
-        elif part:
-            out.append(int(part))
-    return out
+    from .workflow import parse_seeds
+    return parse_seeds(s)
 
 
 def _overrides(sets):
     ov = {}
     for s in sets or []:
-        k, v = s.split("=", 1)
+        k, eq, v = s.partition("=")
+        if not eq:
+            raise ConfigError(f"--set takes KEY=VALUE, not {s!r}")
         ov[k.strip()] = parse_value(v)
     return ov
 
 
 def main(argv=None):
+    """Runs one command. Mistakes in the settings or the strategy end in one clear message."""
+    from .strategy_api import StrategyError, StrategyRejected
+    try:
+        return _main(argv)
+    except (ConfigError, StrategyRejected, StrategyError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+
+
+def _main(argv=None):
     ap = argparse.ArgumentParser(prog="safmc_sim", description="SAFMC 2027 swarm search-and-rescue simulator")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -230,9 +236,9 @@ def _workflow(a):
                 if d.name.startswith((".", "_")) or not f.exists():
                     continue
                 try:
-                    desc = SA.strategy_class(f).description
+                    desc = SA.strategy_info(f).description
                 except Exception as e:  # noqa: BLE001
-                    desc = f"(cannot load: {type(e).__name__})"
+                    desc = f"(cannot fly: {type(e).__name__}; run `strategy check {d.name}`)"
                 print(f"{d.name:24s} {desc}")
             print("built-in:", ", ".join(SA.BUILTIN))
             return 0

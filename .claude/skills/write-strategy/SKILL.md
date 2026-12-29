@@ -20,8 +20,14 @@ description: Turn a state-machine description into a SAFMC simulator strategy in
    - only the DroneAPI and World methods the API documents; never import or touch simulator
      internals (the check rejects it);
    - allowed imports: math, numpy, collections, dataclasses, typing, itertools, functools,
-     heapq, safmc_sim.strategy_api;
-   - per-drone state in `drone.memory`; set `drone.state` to a short UPPER_CASE state name
+     heapq, enum, and `from safmc_sim.strategy_api import Strategy`; no numpy.random (use
+     `drone.rng`) and no file access;
+   - each drone runs its own copy, so nothing on `self`, the class or the module reaches a
+     teammate: use `drone.broadcast`. `assign_roles`, `takeoff_groups` and `setup` run on
+     every drone and must give the same answer everywhere;
+   - `CONFIG` may set behaviour (map, nav, avoid, tasks, localisation, radio protocol), not the
+     world, sensors or seeds;
+   - state in `drone.memory`; set `drone.state` to a short UPPER_CASE state name
      every tick, matching the states in `spec.md`, so runs can be reviewed;
    - tunable numbers in `PARAMS`.
 4. **Check.** `python -m safmc_sim strategy check <name>` runs the static check and a 90 s

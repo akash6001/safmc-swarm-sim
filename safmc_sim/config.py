@@ -11,14 +11,18 @@ comes from:
   [assume]   assumption - measure on your own drone / venue and override
 
 Load order: DEFAULTS <- JSON/YAML file(s) <- --set key=value overrides.
-Unknown keys raise an error so typos do not silently do nothing.
+Unknown keys and values of the wrong kind raise a ConfigError, so typos do not silently
+do nothing. Settings that nothing reads any more (UNUSED) give a warning.
 """
 from __future__ import annotations
 
 import copy
+import difflib
 import json
 import math
+import numbers
 import os
+import warnings
 from typing import Any
 
 DEFAULTS: dict[str, Any] = {
@@ -446,7 +450,114 @@ def _unwrap(d):
     return d
 
 
-FREEFORM = {"strategy.params"}   # dicts whose keys are not checked (plug-in strategy parameters)
+FREEFORM = {"strategy.params"}   # keys not checked here but against the strategy's PARAMS (make_config)
+
+# Settings that take one of a few words.
+_LOC = ("odom", "nanoslam", "mcl", "amcl", "icp_map", "uwb_ekf",
+        "fw_heading", "fw_mcl", "fw_amcl", "fw_icp", "fw_ndt")
+CHOICES = {
+    "arena.perimeter_mode": ("as_drawn", "full"),
+    "arena.unknown_wall_angles": ("axis", "any"),
+    "arena.marker.tag_faces": ("top", "sides", "both"),
+    "tilt.floor_detect": ("pass", "block", "grazing", "full"),
+    "loc.method": _LOC + ("hybrid",), "loc.hybrid_known": _LOC, "loc.hybrid_unknown": _LOC,
+    "nanoslam.on_full": ("stop", "submap"),
+    "map.column": ("firmware", "any_row"),
+    "comms.protocol": ("espnow", "espnow_mesh", "wifi_ap", "none"),
+    "comms.model": ("packet", "analytic"),
+    "avoid.inter_drone": ("none", "repulsive", "bvc"),
+    "tasks.allocation": ("auction", "nearest", "finder_lands", "central"),
+    "tasks.landing_mode": ("visual", "blind"),
+    "tasks.extinguish_policy": ("needed", "all"),
+    "tasks.report_count_mode": ("claimed", "visual"),
+}
+# Settings whose default is None: what else they may be.
+OPTIONAL = {"arena_seed": 0, "px4.params_file": "", "strategy.path": "", "strategy.search_radius_m": 0.0,
+            "tilt.ceiling_height": 0.0, "tilt.floor_grazing": False, "comms.cw_min": 0}
+UNUSED = ("arena.prior_error_report", "px4.MPC_ACC_HOR", "tof.self_hit_range", "map.plan_res", "strategy.explorer_group",
+          "strategy.search_radius_m", "strategy.end_when_done_cov", "strategy.wf_side")
+
+
+class ConfigError(KeyError, ValueError):
+    """A setting that doesn't exist or can't have that value."""
+
+    def __str__(self):
+        return str(self.args[0]) if self.args else ""
+
+
+def _all_keys(d=None, prefix=""):
+    out = []
+    for k, v in (DEFAULTS if d is None else d).items():
+        out.append(prefix + k)
+        if isinstance(v, dict):
+            out += _all_keys(v, prefix + k + ".")
+    return out
+
+
+def _unknown(key):
+    keys = _all_keys()
+    last = key.rsplit(".", 1)[-1]
+    near = [k for k in keys if k.rsplit(".", 1)[-1] == last] or difflib.get_close_matches(key, keys, 3, 0.7)
+    return ConfigError(f"unknown config key '{key}'" + (f" (did you mean {' or '.join(near[:3])}?)" if near else ""))
+
+
+def check_value(key, v, default):
+    """v as the setting `key` should hold it, or a ConfigError that says what it takes."""
+    def no(what):
+        return ConfigError(f"{key} must be {what}, not {v!r}")
+    if key in FREEFORM:
+        if not isinstance(v, dict):
+            raise no("a set of named parameters")
+        return v
+    if default is None:
+        if v is None:
+            return None
+        default = OPTIONAL.get(key)
+    if key in CHOICES:
+        v = "none" if v is None and "none" in CHOICES[key] else v      # parse_value reads none as None
+        if v not in CHOICES[key]:
+            raise no("one of " + ", ".join(CHOICES[key]))
+        return v
+    if isinstance(default, dict):
+        if not isinstance(v, dict):
+            raise ConfigError(f"{key} is a group of settings, so it can't be {v!r}; set one of them, "
+                              f"like {key}.{next(iter(default), 'name')}")
+        return {k: check_value(f"{key}.{k}", x, default[k]) for k, x in v.items()}
+    if isinstance(default, bool):
+        word = {"yes": True, "on": True, "true": True, "no": False, "off": False, "false": False}
+        if isinstance(v, str) and v.lower() in word:
+            return word[v.lower()]
+        if isinstance(v, bool) or v in (0, 1):
+            return bool(v)
+        raise no("true or false")
+
+    def number(x):
+        return isinstance(x, numbers.Real) and not isinstance(x, bool) and x == x
+    if isinstance(default, (int, float)):
+        if not number(v):
+            raise no("a number")
+        return v
+    if isinstance(default, str):
+        if not isinstance(v, str):
+            raise no("text")
+        return v
+    if isinstance(default, list):
+        def fits(x, d):
+            return isinstance(x, (list, tuple)) and all(fits(y, d[0]) for y in x) if isinstance(d, list) else number(x)
+        if not fits(v, default):
+            raise no(f"a list like {default}")
+        if len(default) == 2 and key.split(".")[0] in ("arena", "odom") and (len(v) != 2 or v[0] > v[1]):
+            raise no("[lowest, highest]")
+    return v
+
+
+def _check(cfg):
+    for k, d in DEFAULTS.items():
+        cfg[k] = check_value(k, cfg[k], d)
+    for k in UNUSED:
+        if get_dotted(cfg, k) != get_dotted(DEFAULTS, k):
+            warnings.warn(f"the setting {k} has no effect in this simulator", stacklevel=3)
+    return cfg
 
 
 def deep_merge(base: dict, upd: dict, path: str = "") -> dict:
@@ -456,9 +567,11 @@ def deep_merge(base: dict, upd: dict, path: str = "") -> dict:
             base[k] = copy.deepcopy(v)
             continue
         if k not in base:
-            raise KeyError(f"unknown config key '{p}'")
+            raise _unknown(p)
         if isinstance(base[k], dict) and isinstance(v, dict):
             deep_merge(base[k], v, p)
+        elif isinstance(base[k], dict):
+            check_value(p, v, base[k])           # says that p is a group of settings
         else:
             base[k] = copy.deepcopy(v)
     return base
@@ -488,10 +601,15 @@ def set_dotted(cfg: dict, key: str, value):
         if ".".join(parts[:n]) in FREEFORM and p not in d:
             d[p] = {}
         if p not in d or not isinstance(d[p], dict):
-            raise KeyError(f"unknown config key '{key}'")
+            raise _unknown(key)
         d = d[p]
     if parts[-1] not in d and ".".join(parts[:-1]) not in FREEFORM:
-        raise KeyError(f"unknown config key '{key}'")
+        raise _unknown(key)
+    if isinstance(d.get(parts[-1]), dict) and key not in FREEFORM:
+        if not isinstance(value, dict):
+            check_value(key, value, d[parts[-1]])
+        deep_merge(d[parts[-1]], value, key)
+        return
     d[parts[-1]] = value
 
 
@@ -538,8 +656,14 @@ def make_config(files: list[str] | None = None, overrides: dict | None = None,
     """DEFAULTS <- the strategy file's CONFIG <- config files <- overrides <- sets."""
     cfg = _build(copy.deepcopy(DEFAULTS), files, overrides, sets)
     if strategy_defaults:
-        from .strategy_api import resolve_path, strategy_config
-        sc = strategy_config(resolve_path(_wrap(cfg)))
+        from .strategy_api import resolve_path, strategy_info
+        path = resolve_path(_wrap(cfg))
+        info = strategy_info(path) if path is not None else None
+        extra = sorted(set(cfg["strategy"]["params"]) - set(info.params)) if info is not None else []
+        if extra:
+            raise ConfigError(f"strategy '{info.name}' has no parameter {', '.join(map(repr, extra))}; its PARAMS are "
+                              f"{', '.join(info.params) or 'empty'}")
+        sc = info.CONFIG if info is not None else {}
         if sc:
             base = copy.deepcopy(DEFAULTS)
             for k, v in sc.items():
@@ -549,7 +673,9 @@ def make_config(files: list[str] | None = None, overrides: dict | None = None,
                     deep_merge(base, {k: v})
             cfg = _build(base, files, overrides, sets)
     pf = cfg["px4"].get("params_file")
-    if pf and os.path.exists(pf):
+    if pf:
+        if not os.path.exists(pf):
+            raise ConfigError(f"px4.params_file: there is no file {pf}")
         params = read_px4_params(pf)
         for k in list(cfg["px4"].keys()):
             if k in params:
@@ -569,9 +695,11 @@ def _build(cfg, files, overrides, sets):
             else:
                 deep_merge(cfg, {k: v})
     for s in sets or []:
-        k, v = s.split("=", 1)
+        k, eq, v = s.partition("=")
+        if not eq:
+            raise ConfigError(f"--set takes KEY=VALUE, not {s!r}")
         set_dotted(cfg, k.strip(), parse_value(v))
-    return cfg
+    return _check(cfg)
 
 
 def to_plain(cfg) -> dict:

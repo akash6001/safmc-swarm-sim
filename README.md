@@ -95,9 +95,12 @@ This makes `strategies/my_idea/`. Describe the idea in `spec.md`, then change th
 that decide where to search, when to land and what to tell the others. [strategies/README.md](strategies/README.md)
 lists the four ready-made strategies to learn from.
 
-A strategy should use only what a real drone knows: its estimated position, its own map and the messages it
-got. `strategy check` catches common slips, but not every way of peeking at the truth, so read a strategy
-before you trust its score.
+A strategy gets only what a real drone knows: its estimated position, its own map and the messages it got. It
+runs in a process of its own, away from the true field, and every command refuses a file that fails
+`strategy check`. Each drone runs its own copy, so drones share things only over the radio.
+
+Compare strategies on seeds you didn't tune them on, for example `--seeds 100-119`: the same seed always gives
+the same field, and a strategy can end up fitted to it.
 
 In Claude Code, `/write-strategy` writes one from your description and `/review-run` explains a result.
 

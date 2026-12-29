@@ -209,9 +209,16 @@ What one drone decides, 5 times a second, in `Agent.decide`. The first *yes* end
   distance.
 - **DroneAPI and World** are the only things a strategy should touch.
 
-**Watch out:** one Strategy object serves all drones, so anything kept on `self` is shared between drones
-without the radio. Keep per-drone data in `drone.memory`. The rule check (`strategy check`) is a guard against
-mistakes and can be bypassed. `record` and `run` do not run it, so read a strategy before you trust its score.
+- **A process of its own:** your code runs in a second Python process (`strategy_worker.py`) that only gets copies
+  of what a drone knows. The true field, targets and positions stay in the simulator's process.
+- **One copy per drone:** each drone has its own Strategy object and module, so `self` is private to it. Drones
+  tell each other things only with `drone.broadcast`.
+- **The rule check** (`strategy check`) runs before every flight, in `run`, `record` and all other commands. A
+  file that fails it isn't flown.
+
+**Watch out:** the same seed always gives the same field. A strategy tuned on, or written to recognise, seeds
+0-19 can look better than it is, so settle a close comparison on seeds you haven't used before. The field
+boundary at the doorway wall that `World` gives is the true one, up to 0.15 m off the booklet's.
 
 ## 11. Radio
 
