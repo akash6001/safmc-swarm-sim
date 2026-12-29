@@ -36,8 +36,8 @@ One YAML file in `configs/swarm/` holds the settings that differ from the defaul
 | `venue_stress.yaml` | the default swarm in a harsh venue: weak radio, busy 2.4 GHz, some bad floor |
 | `nanoslam_icp.yaml` | NanoSLAM maps, with ICP to the shared map |
 
-Any single value can be set with `--set key=value`. Check the spelling: most commands accept a name that
-doesn't exist without a warning. To use the drone errors measured in the flight tests, copy the sections of
+Any single value can be set with `--set key=value`. A misspelt name or a value of the wrong kind stops the
+command with a message that says what fits. To use the drone errors measured in the flight tests, copy the sections of
 `configs/fitted/l1.yaml` into your file.
 
 ## What a saved run holds

@@ -31,13 +31,14 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from .config import load_file, make_config, to_plain
+from .config import ConfigError, load_file, make_config, to_plain
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS_DIR = os.environ.get("SAFMC_RESULTS", os.path.join(REPO_ROOT, "results"))
@@ -47,18 +48,17 @@ FAST = {"sim.tof_hz": 7.5, "sim.decision_hz": 4.0, "sim.comms_hz": 10.0}
 
 
 def parse_seeds(s):
+    """'0-9', '3', '0,4,7-9', a number or a list -> list of seeds."""
     if isinstance(s, int):
         return [s]
     if isinstance(s, (list, tuple)):
         return [int(x) for x in s]
     out = []
     for part in str(s).split(","):
-        part = part.strip()
-        if "-" in part:
-            a, b = part.split("-")
-            out += list(range(int(a), int(b) + 1))
-        elif part:
-            out.append(int(part))
+        m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", part)
+        if not m or (m[2] and int(m[2]) < int(m[1])):
+            raise ConfigError(f"seeds must look like 0-9 or 0,4,7-9, not {s!r}")
+        out += range(int(m[1]), int(m[2] or m[1]) + 1)
     return out
 
 
@@ -79,6 +79,13 @@ def load_swarm(path):
     name = str(raw.get("name") or (os.path.splitext(os.path.basename(path))[0] if path else "default"))
     run = dict(RUN_DEFAULTS)
     run.update(raw.get("run") or {})
+    for k in run:
+        if k not in RUN_DEFAULTS:
+            raise ConfigError(f"{path}: unknown key '{k}' under run (it takes {', '.join(RUN_DEFAULTS)})")
+    if run["record"] not in ("summary", "light", "full"):
+        raise ConfigError(f"{path}: run.record must be summary, light or full, not {run['record']!r}")
+    if not isinstance(run["fast"], bool):
+        raise ConfigError(f"{path}: run.fast must be true or false, not {run['fast']!r}")
     sections = {k: v for k, v in raw.items() if k not in WORKFLOW_KEYS}
     ov = {}
     for k, v in sections.items():

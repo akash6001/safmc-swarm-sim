@@ -56,9 +56,11 @@ class Simulation:
         self.t_start = None
         self.t_deadline = cfg.sim.mission_time_s + 10.0     # refined at take-off
         self.events = []
-        from .strategy_api import World, make_strategy
-        self.strategy, self.strategy_path = make_strategy(cfg)
-        self.world = World(self, self.strategy.params if self.strategy is not None else {})
+        from .strategy_api import drone_rng_state, make_strategy, world_facts
+        self.strategy, self.strategy_path = make_strategy(cfg)      # runs in a process of its own
+        if self.strategy is not None:
+            self.strategy.start(dict(cfg.strategy.get("params") or {}), world_facts(self),
+                                [drone_rng_state(cfg.seed, i) for i in range(N)])
         self._assign_roles()
         self.agents = []
         for i in range(N):
@@ -75,7 +77,7 @@ class Simulation:
         if self.strategy is None:
             self._make_lanes()
         else:
-            self.strategy.setup(self.world)
+            self.strategy.setup()
         self.gcs = GCSAllocator(self) if cfg.tasks.allocation == "central" else None
         # truth coverage grid
         self.truth_kn = Knowledge(self.arena.W, self.arena.H, cfg.map.search_res)
@@ -115,7 +117,7 @@ class Simulation:
         for k in range(n_rep):
             roles[N - 1 - k] = "reporter"
         if self.strategy is not None:
-            custom = self.strategy.assign_roles(self.world)
+            custom = self.strategy.assign_roles()
             if custom is not None:
                 if len(custom) != N:
                     raise ValueError(f"assign_roles returned {len(custom)} roles for {N} drones")
@@ -129,7 +131,7 @@ class Simulation:
         for k in order[N - n2:]:
             self.group[k] = 2
         if self.strategy is not None:
-            g = self.strategy.takeoff_groups(self.world)
+            g = self.strategy.takeoff_groups()
             if g is not None:
                 g = np.asarray(g, int)
                 if len(g) != N or not set(g.tolist()) <= {1, 2}:
@@ -319,6 +321,8 @@ class Simulation:
             if progress and int(t * 30) % (30 * 30) == 0:
                 print(f"  t={t:6.1f}s  air={int(sw.airborne.sum()):2d}  landed={int((sw.phase == LANDED).sum()):2d}")
         self.wall_time = time.time() - t_wall0
+        if self.strategy is not None and max_t is None:
+            self.strategy.close()
         if s.record_replay:
             self._record_frame()
         return self.results()

@@ -14,7 +14,10 @@ def test_model_selection():
     assert isinstance(net, PacketNetwork)
     net, _, _ = R.make_net([[0, 0], [1, 0]], model="analytic")
     assert type(net) is Network
-    cfg = make_config(None, None, ["comms.model=magic"], strategy_defaults=False)
+    with pytest.raises(ValueError):
+        make_config(None, None, ["comms.model=magic"], strategy_defaults=False)
+    cfg = make_config(None, None, [], strategy_defaults=False)
+    cfg.comms.model = "magic"
     with pytest.raises(ValueError):
         make_network(cfg, R.FakeArena(), 2, np.random.default_rng(0))
 
